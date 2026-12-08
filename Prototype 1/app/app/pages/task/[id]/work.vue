@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useMediaQuery } from "@vueuse/core";
 import { ArrowRight, ChevronDown, MessageCircle } from "@lucide/vue";
-import { applyAiReview, latestReview, submitReview } from "~/domain/session";
+import { latestReview, submitReview } from "~/domain/session";
 
 const contextOpen = ref(true);
 
@@ -48,11 +48,8 @@ function review() {
   error.value = "";
   const r = submitReview(s.value);
   if (r === "ok") {
-    // The AI reviews the attempt while the review screen shows its progress; without it the prepared review applies
-    const review = latestReview(s.value)!;
-    review.pending = true;
-    const session = s.value;
-    ai.review(session, [...review.blocks]).then((result) => applyAiReview(session, content.value, review.version, result));
+    // The AI reviews the attempt while the review screen shows its progress
+    ai.reviewAttempt(s.value, content.value, latestReview(s.value)!.version);
     s.value.phase = "review";
     return navigateTo(`/task/${id.value}/review`);
   }

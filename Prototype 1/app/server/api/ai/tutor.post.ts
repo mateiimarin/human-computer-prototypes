@@ -1,5 +1,5 @@
 import { askJson, clip, describeTask, TUTOR_RULES } from "../../utils/claude";
-import { readTaskBody, transcript, unavailable } from "../../utils/request";
+import { fail, readTaskBody, transcript } from "../../utils/request";
 
 type Mode = "chat" | "check" | "start" | "notation";
 
@@ -43,8 +43,10 @@ export default defineEventHandler(async (event) => {
     tasks[mode](about, clip(body.message, 1500)),
   ].join("\n");
 
-  const out = await askJson<{ text: string; step: number; locked: boolean }>({ system: TUTOR_RULES, prompt, schema, effort: "low" });
-  if (!out?.text?.trim()) return unavailable(event);
+  const res = await askJson<{ text: string; step: number; locked: boolean }>({ system: TUTOR_RULES, prompt, schema, effort: "low" });
+  if (!res.ok) return fail(event, res.status, res.error);
+  const out = res.data;
+  if (!out.text?.trim()) return fail(event, 502, "The AI sent an empty reply.");
   const step = out.step >= 1 && out.step <= content.steps.length ? out.step - 1 : null;
   return { text: out.text.trim(), step, locked: !!out.locked };
 });

@@ -149,35 +149,23 @@ export function tutorSays(s: Session, text: string, step: number | null = null, 
 }
 
 /**
- * The student asks for a hint in the chat. Returns the number of the hint that was unlocked, so its text can be
- * written (by the AI, or taken from the prepared hints), or null after the tutor has said why not.
+ * The student asks for a hint in the chat. Returns the number of the hint they may have next, so its text can be
+ * written, or null after the tutor has said why not. Nothing is charged yet: see `deliverHint`.
  */
 export function requestHint(s: Session, content: TaskContent): number | null {
-  if (s.budget === 0) {
-    tutorSay(s, { kind: "text", text: "Hints are off for this exercise. Use “Change hints” at the top to turn them on." });
-    return null;
-  }
-  if (remainingHints(s) === 0) {
-    tutorSay(s, { kind: "text", text: "You've used all your hints. Keep working, ask me a question, or change the number of hints at the top." });
-    return null;
-  }
-  if (!hasWork(s)) {
-    tutorSay(s, { kind: "text", text: "Write a first step before asking for a hint. If you don't know where to start, tell me that instead." });
-    return null;
-  }
-  if (hasPendingQuestion(s)) {
-    tutorSay(s, { kind: "question", text: `Answer this first to unlock hint ${s.revealedHints.length + 1}: ${pendingQuestion(s, content)}` });
-    return null;
-  }
-  if (!revealHint(s, content)) {
-    tutorSay(s, { kind: "text", text: "There are no more hints for this exercise." });
-    return null;
-  }
-  return s.revealedHints.length;
+  const no = (text: string, kind: ChatMessage["kind"] = "text") => (tutorSay(s, { kind, text }), null);
+  if (s.budget === 0) return no("Hints are off for this exercise. Use “Change hints” at the top to turn them on.");
+  if (remainingHints(s) === 0) return no("You've used all your hints. Keep working, ask me a question, or change the number of hints at the top.");
+  if (!hasWork(s)) return no("Write a first step before asking for a hint. If you don't know where to start, tell me that instead.");
+  if (hasPendingQuestion(s))
+    return no(`Answer this first to unlock hint ${s.revealedHints.length + 1}: ${pendingQuestion(s, content)}`, "question");
+  if (s.revealedHints.length >= content.hints.length) return no("There are no more hints for this exercise.");
+  return s.revealedHints.length + 1;
 }
 
-/** Shows hint `n` and the question that unlocks the next one. */
+/** Uses up hint `n` and shows it with the question that unlocks the next one. Call once its text has arrived. */
 export function deliverHint(s: Session, content: TaskContent, n: number, text = content.hints[n - 1]!) {
+  if (s.revealedHints.length !== n - 1 || !revealHint(s, content)) return;
   s.hintTexts[n - 1] = text;
   tutorSay(s, { kind: "hint", hint: n, text });
   if (remainingHints(s) > 0)
@@ -185,7 +173,7 @@ export function deliverHint(s: Session, content: TaskContent, n: number, text = 
   else tutorSay(s, { kind: "text", text: "That was your last hint. Keep working, or ask me a question." });
 }
 
-/** A hint with the prepared text, in one go (used when no AI is available). */
+/** A hint with the prepared text, in one go. */
 export function askForHint(s: Session, content: TaskContent) {
   const n = requestHint(s, content);
   if (n) deliverHint(s, content, n);
@@ -275,10 +263,10 @@ export function isStale(s: Session): boolean {
 
 export function hasOpenGap(s: Session): boolean {
   const r = latestReview(s);
-  return !!r && !r.pending && r.outcome !== "clear";
+  return !!r && !r.pending && !r.error && r.outcome !== "clear";
 }
 
-/** The problem a review found: the AI's, when it wrote one, otherwise the prepared one. */
+/** The problem a review found. The prepared one only stands in while a review is pending. */
 export function reviewGap(r: Review | undefined, content: TaskContent): ReviewGap {
   return r?.gap ?? content.gap;
 }
@@ -297,15 +285,12 @@ export interface AiReview {
   supported: string[];
 }
 
-/**
- * Applies the AI's review to attempt `version`. Without one (no AI, or it failed) the prepared outcome stays.
- * The same problem in the same step as the previous review reads as "the same problem again".
- */
-export function applyAiReview(s: Session, content: TaskContent, version: number, result: AiReview | null) {
+/** Applies the AI's review to attempt `version`. The same problem in the same step as last time reads as a repeat. */
+export function applyAiReview(s: Session, content: TaskContent, version: number, result: AiReview) {
   const r = s.reviews.find((x) => x.version === version);
   if (!r) return;
   r.pending = false;
-  if (!result) return;
+  r.error = undefined;
   r.supported = result.supported;
   if (result.outcome === "clear" || !result.gap) {
     r.outcome = "clear";
@@ -316,6 +301,22 @@ export function applyAiReview(s: Session, content: TaskContent, version: number,
   const repeated = !!prev && prev.outcome !== "clear" && reviewGap(prev, content).step === result.gap.step;
   r.outcome = repeated ? "repeat" : "issue";
   r.gap = result.gap;
+}
+
+/** The AI could not review attempt `version`. */
+export function failReview(s: Session, version: number, error: string) {
+  const r = s.reviews.find((x) => x.version === version);
+  if (!r) return;
+  r.pending = false;
+  r.error = error;
+}
+
+/** Drops the latest review if it failed, so the same attempt can be submitted again. True if one was dropped. */
+export function discardFailedReview(s: Session): boolean {
+  if (!latestReview(s)?.error) return false;
+  s.reviews.pop();
+  if (s.seenReview > s.reviews.length) s.seenReview = s.reviews.length;
+  return true;
 }
 
 export function explainIssue(s: Session, explanation: string, confidence: Confidence | null = null): boolean {

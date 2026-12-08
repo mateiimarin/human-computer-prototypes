@@ -55,8 +55,9 @@ routes in `Prototype 1/app/server/api/ai/`. They need one environment variable:
 | --- | --- | --- |
 | `ANTHROPIC_API_KEY` | `Prototype 1/app/.env` locally (copy `.env.example`); Vercel → Settings → Environment Variables | Claude API key, used only on the server |
 
-Without it the app still works and falls back to the prepared replies; the tutor then shows
-"AI offline, prepared replies". After adding the variable in Vercel, redeploy.
+The model is Claude Sonnet 5.5 (`MODEL` in `server/utils/claude.ts`). Without the key, or when
+the AI can't be reached, the tutor and the review show an error with the reason and let the
+student try again; no hint is used up. After adding the variable in Vercel, redeploy.
 
 Both variants use the optimized Work-page layout from the Milestone 3 notebook (hint button
 removed, hints by typing "hint"; quick actions above the chat input; "% done by me" in the

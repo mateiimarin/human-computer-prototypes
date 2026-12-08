@@ -33,14 +33,16 @@ and reflect redirect to work until something has been submitted). Unknown exerci
 
 ## AI and A/B variants (Milestone 4)
 
-- `server/api/ai/{tutor,hint,review}.post.ts` call Claude (`server/utils/claude.ts`, structured JSON output) with the
-  exercise, the student's steps and the recent chat. `composables/useAi.ts` calls them; every call resolves to `null`
-  when the AI isn't available, and the caller uses the prepared content instead (`tutorReply`, `content.hints`, the
-  scripted review outcome).
-- Hint *gating* stays local and deterministic (`requestHint` → `deliverHint`); only the hint text is written by the AI.
-  Answers to the unlock questions are never sent to the AI.
-- A review starts as `pending`; the review screen waits for `applyAiReview` (up to a minute) before showing a result. The
-  AI's problem lives on the review (`review.gap`, `review.supported`); `currentGap()` falls back to `content.gap`.
+- `server/api/ai/{tutor,hint,review}.post.ts` call Claude Sonnet 5.5 (`server/utils/claude.ts`, structured JSON output)
+  with the exercise, the student's steps and the recent chat. On failure they answer `{ error }` with a readable reason
+  (no key, invalid key, rate limit, timeout, refusal). `composables/useAi.ts` returns `{ data }` or `{ error }`; there
+  is no fallback to prepared replies.
+- Chat: a failed reply takes the student's message back out of the chat, puts typed text back in the box and shows the
+  error. Hint *gating* stays local (`requestHint` checks, `deliverHint` charges the hint once the AI's text arrived),
+  so a failed hint costs nothing. Answers to the unlock questions are never sent to the AI.
+- A review starts as `pending`; the review screen waits for `applyAiReview` or `failReview`. A failed review shows the
+  error with "Try again", and is discarded when the student leaves it (`discardFailedReview`), so the same attempt can
+  be submitted again. The AI's problem lives on the review (`review.gap`, `review.supported`).
 - Work-page layout follows the Milestone 3 optimization: "Who thought it?" stacked at the top of the tutor sidebar,
   quick actions ("Check my step", "I don't know where to start", "Explain this notation") above the chat input, no
   hint button, "% done by me" (`shareByYou`) in the header, no timer. The sidebar is open by default on laptop width.

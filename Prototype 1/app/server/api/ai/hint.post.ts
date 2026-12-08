@@ -1,5 +1,5 @@
 import { askJson, describeTask, TUTOR_RULES } from "../../utils/claude";
-import { readTaskBody, transcript, unavailable } from "../../utils/request";
+import { fail, readTaskBody, transcript } from "../../utils/request";
 
 const schema = {
   type: "object",
@@ -24,7 +24,8 @@ export default defineEventHandler(async (event) => {
       `"${content.hints[n - 1]}". Do not repeat a hint already given in the conversation.`,
   ].join("\n");
 
-  const out = await askJson<{ text: string }>({ system: TUTOR_RULES, prompt, schema, effort: "low" });
-  if (!out?.text?.trim()) return unavailable(event);
-  return { text: out.text.trim() };
+  const res = await askJson<{ text: string }>({ system: TUTOR_RULES, prompt, schema, effort: "low" });
+  if (!res.ok) return fail(event, res.status, res.error);
+  if (!res.data.text?.trim()) return fail(event, 502, "The AI sent an empty hint.");
+  return { text: res.data.text.trim() };
 });

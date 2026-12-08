@@ -6,6 +6,8 @@ import {
   applyAiReview,
   currentGap,
   deliverHint,
+  discardFailedReview,
+  failReview,
   requestHint,
   shareByYou,
   askForHint,
@@ -305,13 +307,16 @@ describe("explain it back feedback (B4)", () => {
 });
 
 describe("AI-written hints", () => {
-  it("unlocks a hint first, then shows whatever text was written for it", () => {
+  it("charges a hint only once its text has arrived", () => {
     const s = createSession("t1");
     s.blocks[0] = "For n = 1, T(1) = 1.";
     const n = requestHint(s, content);
     expect(n).toBe(1);
     expect(s.chat).toEqual([]); // nothing shown until the text arrives
+    expect(s.revealedHints).toEqual([]); // and nothing used up: a failed AI call costs no hint
+    expect(requestHint(s, content)).toBe(1);
     deliverHint(s, content, n!, "Look at what your hypothesis assumes.");
+    expect(s.revealedHints).toEqual([0]);
     expect(s.chat.map((m) => m.kind)).toEqual(["hint", "question"]);
     expect(contributionEntries(s, content).find((c) => c.id === "hint-0")!.evidence).toBe("Look at what your hypothesis assumes.");
   });
@@ -354,15 +359,18 @@ describe("AI review", () => {
     expect(hasOpenGap(s)).toBe(false);
   });
 
-  it("keeps the prepared outcome when there is no AI review", () => {
+  it("records a failed review, which can be discarded so the same attempt is submitted again", () => {
     const s = createSession("t1");
     s.blocks = [...content.samples.issue];
     submitReview(s);
     s.reviews[0]!.pending = true;
-    applyAiReview(s, content, 1, null);
-    expect(s.reviews[0]!.pending).toBe(false);
-    expect(s.reviews[0]!.outcome).toBe("issue");
-    expect(currentGap(s, content)).toEqual(content.gap);
+    failReview(s, 1, "No key");
+    expect(s.reviews[0]!.error).toBe("No key");
+    expect(hasOpenGap(s)).toBe(false);
+    expect(discardFailedReview(s)).toBe(true);
+    expect(s.reviews).toEqual([]);
+    expect(submitReview(s)).toBe("ok");
+    expect(discardFailedReview(s)).toBe(false); // only failed ones go
   });
 });
 

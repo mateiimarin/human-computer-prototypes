@@ -15,11 +15,10 @@ import {
   originLabels,
   remainingHints,
   requestHint,
-  tutorReply,
   tutorSays,
   youSay,
 } from "~/domain/session";
-import type { TutorAnswer, TutorMode } from "~/composables/useAi";
+import type { TutorMode } from "~/composables/useAi";
 
 /**
  * The tutor sidebar, laid out as the Milestone 3 optimization chose (notebook section 11):
@@ -67,13 +66,15 @@ function toBottom() {
 }
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** Prepared replies, used when the AI is not available. */
-function scripted(mode: TutorMode, typed: string, about: number | null): TutorAnswer {
-  const count = s.value.exchanges.length;
-  if (mode === "check" && about !== null) return tutorReply(props.content, `I'm stuck on step ${about + 1}.`, count, about);
-  if (mode === "notation")
-    return { text: "Which symbol or line of the exercise is unclear? Name it, and say what you think it means first.", step: null, locked: false };
-  return tutorReply(props.content, typed, count, about);
+/**
+ * The AI couldn't answer: take the student's message back out of the chat (a typed one goes back into the box,
+ * so it can be sent again) and say what went wrong. No hint is used up.
+ */
+function failed(typed: string, quickAction: boolean, error: string) {
+  const last = s.value.chat.at(-1);
+  if (last?.role === "you" && last.text === typed) s.value.chat.pop();
+  if (!quickAction) request.value = typed;
+  notice.value = `The tutor couldn't answer. ${error}`;
 }
 
 /**
@@ -99,7 +100,8 @@ async function send(raw: string, opts: { about?: number | null; mode?: TutorMode
       const n = requestHint(s.value, props.content);
       if (n) {
         const r = await ai.hint(s.value, n, past);
-        deliverHint(s.value, props.content, n, r?.text ?? props.content.hints[n - 1]);
+        if (r.error !== undefined) failed(typed, false, r.error);
+        else deliverHint(s.value, props.content, n, r.data.text);
       } else await wait(400);
     } else if (!opts.mode && pending.value && !answerRequest.test(typed)) {
       // Answering the unlock question is local: any non-empty answer counts, nothing is marked
@@ -107,7 +109,9 @@ async function send(raw: string, opts: { about?: number | null; mode?: TutorMode
       answerQuestion(s.value, props.content, typed);
     } else {
       const mode = opts.mode ?? "chat";
-      const r = (await ai.tutor(s.value, mode, typed, about, past)) ?? (await wait(650), scripted(mode, typed, about));
+      const res = await ai.tutor(s.value, mode, typed, about, past);
+      if (res.error !== undefined) return failed(typed, !!opts.mode, res.error);
+      const r = res.data;
       const step = r.step ?? (mode === "notation" ? null : nextStepToTry(s.value, props.content));
       s.value.exchanges.push({ question: typed, reply: r.text, about, step, locked: r.locked });
       tutorSays(s.value, r.text, step, r.locked);
@@ -221,7 +225,7 @@ const quickClass = "bg-card hover:bg-foreground/5 inline-flex items-center gap-1
 
     <!-- Composer -->
     <form class="flex-none space-y-2 px-4 pb-4" @submit.prevent="send(request)">
-      <p v-if="notice" role="status" class="bg-warning text-warning-foreground rounded-xl px-3.5 py-2 text-sm font-medium">{{ notice }}</p>
+      <p v-if="notice" role="alert" class="bg-warning text-warning-foreground rounded-xl px-3.5 py-2 text-sm font-medium">{{ notice }}</p>
       <SampleInput label="message to the tutor" @fill="fillSample">
         <UiInputGroup class="bg-card rounded-2xl">
           <UiLabel for="tutor-input" class="sr-only">Message to the tutor</UiLabel>
@@ -240,7 +244,7 @@ const quickClass = "bg-card hover:bg-foreground/5 inline-flex items-center gap-1
       </SampleInput>
       <p class="text-muted-foreground flex items-center gap-1.5 px-1 text-xs font-medium"><Lightbulb class="size-3" /> {{ hintLine }}</p>
       <p class="text-muted-foreground flex items-center gap-1.5 px-1 text-xs font-medium">
-        <Lock class="size-3" /> The tutor won't give full answers<template v-if="ai.status.value === 'offline'"> · AI offline, prepared replies</template>
+        <Lock class="size-3" /> The tutor won't give full answers
       </p>
     </form>
   </div>

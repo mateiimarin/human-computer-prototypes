@@ -8,7 +8,7 @@ onMounted(() => (open.value = true));
 const expect = [
   "The tutor, the hints and the review of your attempt are written by an AI (Claude) and react to what you write.",
   "The tutor is told not to give full answers: it asks questions and points you back to your own steps.",
-  "If the AI can't be reached, prepared replies for one fixed flow are used instead, and the tutor says so.",
+  "If the AI can't be reached, you'll see an error and can try again. Nothing you wrote is lost.",
 ];
 
 const needs = computed(() => [

@@ -1,5 +1,6 @@
 import type { Session } from "~/data/types";
-import type { AiReview } from "~/domain/session";
+import type { TaskContent } from "~/data/types";
+import { applyAiReview, failReview, type AiReview } from "~/domain/session";
 
 export type TutorMode = "chat" | "check" | "start" | "notation";
 export interface TutorAnswer {
@@ -8,22 +9,20 @@ export interface TutorAnswer {
   locked: boolean;
 }
 
+export type AiResponse<T> = { data: T; error?: undefined } | { data?: undefined; error: string };
+
 /**
- * Calls the Claude-backed endpoints in `server/api/ai`. Every call resolves to null when the AI is not available
- * (no API key configured, network or model error); the caller then uses the prepared content instead.
+ * Calls the Claude-backed endpoints in `server/api/ai`. Every call resolves to the data, or to an error message
+ * to show the student (no key on the server, the AI unreachable, a network failure).
  */
 export function useAi() {
-  /** "live" once a call succeeded, "offline" once one failed; shown under the tutor chat. */
-  const status = useState<"unknown" | "live" | "offline">("ai-status", () => "unknown");
-
-  async function post<T>(path: string, body: Record<string, unknown>): Promise<T | null> {
+  async function post<T>(path: string, body: Record<string, unknown>): Promise<AiResponse<T>> {
     try {
-      const res = await $fetch<T>(path, { method: "POST", body });
-      status.value = "live";
-      return res;
-    } catch {
-      status.value = "offline";
-      return null;
+      return { data: await $fetch<T>(path, { method: "POST", body, timeout: 70_000 }) };
+    } catch (e) {
+      const err = e as { data?: { error?: string }; statusCode?: number };
+      if (err.data?.error) return { error: err.data.error };
+      return { error: err.statusCode ? `The server returned an error (${err.statusCode}).` : "The server could not be reached. Check your connection." };
     }
   }
 
@@ -31,12 +30,20 @@ export function useAi() {
   const history = (s: Session) => s.chat.slice(-16).map((m) => ({ role: m.role, text: m.kind === "hint" ? `Hint ${m.hint}: ${m.text}` : m.text }));
 
   return {
-    status,
     history,
     tutor: (s: Session, mode: TutorMode, message: string, about: number | null, past = history(s)) =>
       post<TutorAnswer>("/api/ai/tutor", { taskId: s.taskId, mode, message, about, blocks: s.blocks, history: past }),
     hint: (s: Session, n: number, past = history(s)) =>
       post<{ text: string }>("/api/ai/hint", { taskId: s.taskId, n, blocks: s.blocks, history: past }),
-    review: (s: Session, blocks: string[]) => post<AiReview>("/api/ai/review", { taskId: s.taskId, blocks }),
+    /** Reviews attempt `version` in the background; the review screen waits for it to stop being pending. */
+    reviewAttempt(s: Session, content: TaskContent, version: number) {
+      const r = s.reviews.find((x) => x.version === version);
+      if (!r) return;
+      r.pending = true;
+      r.error = undefined;
+      post<AiReview>("/api/ai/review", { taskId: s.taskId, blocks: [...r.blocks] }).then((res) =>
+        res.error !== undefined ? failReview(s, version, res.error) : applyAiReview(s, content, version, res.data),
+      );
+    },
   };
 }

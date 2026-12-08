@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { ArrowLeft, ArrowRight, Check, CornerDownRight, Flag, Loader2, PencilLine } from "@lucide/vue";
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, CornerDownRight, Flag, Loader2, PencilLine, RotateCcw } from "@lucide/vue";
 import type { Confidence } from "~/data/types";
-import { applyAiReview, explainIssue, hasOpenGap, isStale, latestReview, markRevised, reviewGap, reviewSupported } from "~/domain/session";
+import { discardFailedReview, explainIssue, failReview, hasOpenGap, isStale, latestReview, markRevised, reviewGap, reviewSupported } from "~/domain/session";
 
 const confidenceOptions: { value: Confidence; label: string }[] = [
   { value: "low", label: "Low" },
@@ -34,20 +34,36 @@ const stageLabels = computed(() => [
   ...content.value.steps.map((st) => `Checking ${st.label.toLowerCase()}`),
   "Writing the feedback",
 ]);
-onMounted(async () => {
-  if (!analysing.value) return;
+const ai = useAi();
+
+/** Shows the progress until the AI review is in (or failed), then the result or the error. */
+async function analyse() {
+  analysing.value = true;
   for (let i = 0; i < stageLabels.value.length; i++) {
     stage.value = i;
     await new Promise((res) => setTimeout(res, 750));
   }
-  // The AI review usually takes longer than the animation: wait for it, up to a minute, then use the prepared one
   const started = Date.now();
-  while (r.value?.pending && Date.now() - started < 60_000) await new Promise((res) => setTimeout(res, 250));
-  if (r.value?.pending) applyAiReview(s.value, content.value, r.value.version, null);
+  while (r.value?.pending && Date.now() - started < 80_000) await new Promise((res) => setTimeout(res, 250));
+  if (r.value?.pending) failReview(s.value, r.value.version, "The AI took too long to answer.");
   stage.value = stageLabels.value.length;
   await new Promise((res) => setTimeout(res, 350));
-  s.value.seenReview = r.value.version;
+  if (!r.value.error) s.value.seenReview = r.value.version;
   analysing.value = false;
+}
+onMounted(() => {
+  if (analysing.value) analyse();
+});
+function retry() {
+  ai.reviewAttempt(s.value, content.value, r.value.version);
+  analyse();
+}
+/** A failed review isn't kept: leaving it returns to the attempt, which can be submitted again. */
+async function backAfterError() {
+  await navigateTo(`/task/${id.value}/work`);
+}
+onBeforeRouteLeave(() => {
+  if (s.value && discardFailedReview(s.value)) s.value.phase = "work";
 });
 
 function editExplanation() {
@@ -95,6 +111,18 @@ async function toReflection() {
             </UiTraceLine>
           </div>
         </UiTrace>
+      </Motion>
+
+      <!-- ERROR: the AI couldn't review the attempt -->
+      <Motion v-else-if="r.error" key="error" :initial="{ opacity: 0, y: 20 }" :animate="{ opacity: 1, y: 0 }" :transition="{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }" class="mx-auto max-w-lg pt-12 pb-24 text-center sm:pt-24" role="alert">
+        <span class="bg-warning text-warning-foreground mx-auto grid size-20 place-items-center rounded-[1.75rem]"><AlertTriangle class="size-9" /></span>
+        <h1 class="font-display mt-8 text-4xl leading-tight font-bold">The review couldn't be written</h1>
+        <p class="text-muted-foreground mt-3 text-[17px] leading-relaxed">{{ r.error }}</p>
+        <p class="text-muted-foreground mt-1 text-[15px]">Your attempt is unchanged.</p>
+        <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
+          <UiButton variant="outline" size="lg" @click="backAfterError"><ArrowLeft /> Back to my attempt</UiButton>
+          <UiButton size="lg" @click="retry"><RotateCcw /> Try again</UiButton>
+        </div>
       </Motion>
 
       <!-- RESULT: the same sheet as the workspace, read-only, with the feedback written against each step -->

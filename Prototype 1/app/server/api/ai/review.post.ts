@@ -1,5 +1,5 @@
 import { askJson, describeTask } from "../../utils/claude";
-import { readTaskBody, unavailable } from "../../utils/request";
+import { fail, readTaskBody } from "../../utils/request";
 
 const RULES = `You review a student's written proof in "Attempt First", a study app where students do the thinking.
 You give feedback, not a grade and not a solution.
@@ -53,8 +53,10 @@ export default defineEventHandler(async (event) => {
     "Review the student's attempt above.",
   ].join("\n");
 
-  const out = await askJson<Out>({ system: RULES, prompt, schema, effort: "medium" });
-  if (!out || (out.outcome !== "clear" && out.outcome !== "issue")) return unavailable(event);
+  const res = await askJson<Out>({ system: RULES, prompt, schema, effort: "medium" });
+  if (!res.ok) return fail(event, res.status, res.error);
+  const out = res.data;
+  if (out.outcome !== "clear" && out.outcome !== "issue") return fail(event, 502, "The AI's review could not be read.");
 
   const n = content.steps.length;
   const supported = content.steps.map((_, i) => out.supported?.[i]?.trim() || content.supported[i]!);

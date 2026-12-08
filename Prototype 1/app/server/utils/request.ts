@@ -24,8 +24,8 @@ export function transcript(history: ChatLine[]) {
   return history.map((m) => `${m.role === "you" ? "Student" : "Tutor"}: ${m.text}`).join("\n");
 }
 
-/** The model said nothing usable: the client falls back to prepared content. */
-export function unavailable(event: H3Event) {
-  setResponseStatus(event, 503);
-  return { fallback: true };
+/** Sends an AI failure to the browser as `{ error }`, which the app shows to the student. */
+export function fail(event: H3Event, status: number, error: string) {
+  setResponseStatus(event, status);
+  return { error };
 }

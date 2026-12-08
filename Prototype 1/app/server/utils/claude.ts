@@ -2,14 +2,11 @@ import Anthropic from "@anthropic-ai/sdk";
 import type { TaskContent } from "../../app/data/types";
 
 /** One model for every call; change it here. */
-export const MODEL = "claude-opus-5-5";
+export const MODEL = "claude-sonnet-5-5";
 
 let client: Anthropic | null = null;
 
-/**
- * The SDK reads ANTHROPIC_API_KEY from the environment. Without it, requests fail at once (no network call)
- * and the app uses its prepared replies.
- */
+/** The SDK reads ANTHROPIC_API_KEY from the environment. Without it, every request fails with an error. */
 export function claude(): Anthropic {
   client ??= new Anthropic({ timeout: 55_000, maxRetries: 1 });
   return client;
@@ -46,16 +43,15 @@ export function clip(text: unknown, max = 2000) {
   return typeof text === "string" ? text.slice(0, max) : "";
 }
 
-/**
- * One structured call. Returns the parsed JSON, or null when the API is not configured or fails;
- * the app then falls back to its prepared content.
- */
+export type AiResult<T> = { ok: true; data: T } | { ok: false; status: number; error: string };
+
+/** One structured call. Failures come back as a status and a message the app shows to the student. */
 export async function askJson<T>(opts: {
   system: string;
   prompt: string;
   schema: Record<string, unknown>;
   effort: "low" | "medium" | "high";
-}): Promise<T | null> {
+}): Promise<AiResult<T>> {
   try {
     const res = await claude().beta.messages.create({
       model: MODEL,
@@ -67,14 +63,22 @@ export async function askJson<T>(opts: {
       output_config: { effort: opts.effort, format: { type: "json_schema", schema: opts.schema } },
       messages: [{ role: "user", content: opts.prompt }],
     });
-    if (res.stop_reason === "refusal" || res.stop_reason === "max_tokens") return null;
+    if (res.stop_reason === "refusal") return { ok: false, status: 502, error: "The AI declined to answer this request." };
+    if (res.stop_reason === "max_tokens") return { ok: false, status: 502, error: "The AI's answer was cut off." };
     const text = res.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
-    return JSON.parse(text) as T;
+    try {
+      return { ok: true, data: JSON.parse(text) as T };
+    } catch {
+      return { ok: false, status: 502, error: "The AI's answer could not be read." };
+    }
   } catch (err) {
-    if (err instanceof Anthropic.AuthenticationError) console.error("[claude] invalid ANTHROPIC_API_KEY");
-    else if (err instanceof Anthropic.RateLimitError) console.error("[claude] rate limited");
-    else if (err instanceof Anthropic.APIError) console.error(`[claude] API error ${err.status}: ${err.message}`);
-    else console.error("[claude] request failed (is ANTHROPIC_API_KEY set?):", err instanceof Error ? err.message : err);
-    return null;
+    console.error("[claude]", err instanceof Error ? err.message : err);
+    if (err instanceof Anthropic.CredentialsError)
+      return { ok: false, status: 503, error: "No Claude API key is set on the server (ANTHROPIC_API_KEY)." };
+    if (err instanceof Anthropic.AuthenticationError) return { ok: false, status: 503, error: "The Claude API key on the server is not valid." };
+    if (err instanceof Anthropic.RateLimitError) return { ok: false, status: 429, error: "Too many requests to the AI right now. Wait a moment and try again." };
+    if (err instanceof Anthropic.APIConnectionTimeoutError) return { ok: false, status: 504, error: "The AI took too long to answer." };
+    if (err instanceof Anthropic.APIError) return { ok: false, status: 502, error: `The AI service returned an error (${err.status ?? "no status"}).` };
+    return { ok: false, status: 502, error: "The AI could not be reached." };
   }
 }

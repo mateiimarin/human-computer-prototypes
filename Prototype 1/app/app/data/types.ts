@@ -82,7 +82,9 @@ export interface Review {
   confidence: Confidence | null;
   /** True while the AI review of this attempt is still being written. */
   pending?: boolean;
-  /** The AI review's problem, or null when it found none. Undefined means the prepared review (content.gap) applies. */
+  /** Why the AI review failed, if it did. A failed review is discarded when the student leaves it. */
+  error?: string;
+  /** The AI review's problem, or null when it found none. Undefined while the review is pending. */
   gap?: ReviewGap | null;
   /** The AI review's per-step "what holds" lines. Undefined means the prepared ones apply. */
   supported?: string[];
