@@ -80,6 +80,12 @@ export interface Review {
   at: string;
   /** How sure the student was about the explanation, if they said. */
   confidence: Confidence | null;
+  /** True while the AI review of this attempt is still being written. */
+  pending?: boolean;
+  /** The AI review's problem, or null when it found none. Undefined means the prepared review (content.gap) applies. */
+  gap?: ReviewGap | null;
+  /** The AI review's per-step "what holds" lines. Undefined means the prepared ones apply. */
+  supported?: string[];
 }
 
 export interface Session {
@@ -105,8 +111,10 @@ export interface Session {
   focusStep: number | null;
   /** Open the tutor panel on arrival in the workspace (set by "Show in tutor"). */
   openTutor?: boolean;
-  /** Which tutor-rail tab to show on arrival, alongside openTutor. */
-  openTutorTab?: "tutor" | "sources";
+  /** The step the student last worked in: what "Check my step" checks. */
+  activeStep: number | null;
+  /** The text of each revealed hint, by hint index (written by the AI, or the prepared hint). */
+  hintTexts: string[];
   /** What is typed in the tutor chat, kept while the panel changes. */
   tutorDraft: string;
   explainDraft: string;

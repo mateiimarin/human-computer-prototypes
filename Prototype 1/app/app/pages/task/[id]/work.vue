@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useMediaQuery } from "@vueuse/core";
 import { ArrowRight, ChevronDown, MessageCircle } from "@lucide/vue";
-import { submitReview } from "~/domain/session";
+import { applyAiReview, latestReview, submitReview } from "~/domain/session";
 
 const contextOpen = ref(true);
 
@@ -14,7 +14,8 @@ const task = computed(() => app.task(id.value)!);
 useHead({ title: computed(() => `Work · ${task.value.title}`) });
 
 const wide = useMediaQuery("(min-width: 1024px)");
-const { open: helpOpen, tab: helpTab } = useTutorPanel();
+const { open: helpOpen } = useTutorPanel();
+const ai = useAi();
 const error = ref("");
 const editor = ref<{ focusStep: (i: number) => void }>();
 const sheetOpen = computed({
@@ -29,13 +30,10 @@ watch(
 );
 
 onMounted(() => {
-  // The tutor is open on arrival when it already has something to show: a starter question,
-  // a scaffold start (hints are part of that path) or a "Show in tutor" link from the reflection.
-  const hasHistory = s.value.exchanges.length > 0 || s.value.revealedHints.length > 0;
-  if (s.value.openTutor) helpTab.value = s.value.openTutorTab ?? "tutor";
-  helpOpen.value = !!s.value.openTutor || ((hasHistory || s.value.start === "scaffold") && wide.value);
+  // On laptop width the tutor sidebar is part of the page (the optimized layout keeps "Who thought it?" and the
+  // quick actions always visible there). On narrow screens it opens as a sheet when asked to.
+  helpOpen.value = wide.value || !!s.value.openTutor;
   s.value.openTutor = false;
-  s.value.openTutorTab = "tutor";
   if (s.value.focusStep !== null) {
     const i = s.value.focusStep;
     s.value.focusStep = null;
@@ -50,6 +48,11 @@ function review() {
   error.value = "";
   const r = submitReview(s.value);
   if (r === "ok") {
+    // The AI reviews the attempt while the review screen shows its progress; without it the prepared review applies
+    const review = latestReview(s.value)!;
+    review.pending = true;
+    const session = s.value;
+    ai.review(session, [...review.blocks]).then((result) => applyAiReview(session, content.value, review.version, result));
     s.value.phase = "review";
     return navigateTo(`/task/${id.value}/review`);
   }

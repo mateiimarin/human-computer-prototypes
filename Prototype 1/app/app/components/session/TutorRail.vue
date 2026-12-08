@@ -1,40 +1,57 @@
 <script setup lang="ts">
-import { ArrowRight, Compass, Lightbulb, ListPlus, Lock, Send, Target } from "@lucide/vue";
+import { ArrowRight, BookOpenText, Compass, Lightbulb, Lock, Send, SearchCheck, Users } from "@lucide/vue";
 import type { TaskContent } from "~/data/types";
 import {
   answerQuestion,
-  askForHint,
-  canRequestHint,
+  answerRequest,
   contributionEntries,
+  deliverHint,
   displayOrigin,
   hasPendingQuestion,
   hasWork,
+  hintsLabel,
   isHintRequest,
   nextStepToTry,
   originLabels,
   remainingHints,
+  requestHint,
   tutorReply,
   tutorSays,
   youSay,
 } from "~/domain/session";
+import type { TutorAnswer, TutorMode } from "~/composables/useAi";
 
+/**
+ * The tutor sidebar, laid out as the Milestone 3 optimization chose (notebook section 11):
+ * "Who thought it?" stacked at the top and always open (variant A only), the chat below it, quick actions
+ * right above the chat input, and no hint button: hints are asked for in the chat.
+ */
 const props = defineProps<{ content: TaskContent; sheet?: boolean }>();
 const emit = defineEmits<{ focusStep: [step: number] }>();
 
 const s = useSession();
-const { tab } = useTutorPanel();
+const ai = useAi();
+const { config: variant } = useVariant();
 const notice = ref("");
 const thinking = ref(false);
 const scroller = ref<HTMLElement>();
 const entries = computed(() => contributionEntries(s.value, props.content));
 const pending = computed(() => hasPendingQuestion(s.value));
-const hintsOff = computed(() => s.value.budget === 0 || remainingHints(s.value) === 0);
-const noHints = computed(() => !canRequestHint(s.value));
-const hintLabel = computed(() => {
-  if (s.value.budget === 0) return "No hints";
-  if (remainingHints(s.value) === 0) return "No hints left";
-  if (!hasWork(s.value)) return "Hint · write a step first";
-  return `Hint · ${remainingHints(s.value)} left`;
+
+/** The step "Check my step" checks: the one last worked in, else the last one written. */
+const checkStep = computed(() => {
+  const a = s.value.activeStep;
+  if (a !== null && s.value.blocks[a]?.trim()) return a;
+  const last = s.value.blocks.map((b) => !!b.trim()).lastIndexOf(true);
+  return last === -1 ? null : last;
+});
+
+/** Replaces the hint button: one line on how to get a hint and how many are left. */
+const hintLine = computed(() => {
+  if (s.value.budget === 0) return "Hints are off for this exercise.";
+  const left = remainingHints(s.value);
+  if (left === 0) return `No hints left (${hintsLabel(s.value.budget)} used).`;
+  return `Need a hint? Type “hint”. ${left} of ${hintsLabel(s.value.budget)} left.`;
 });
 
 const request = computed({
@@ -42,7 +59,7 @@ const request = computed({
   set: (v) => (s.value.tutorDraft = v),
 });
 const placeholder = computed(() =>
-  pending.value ? `Answer to unlock hint ${s.value.revealedHints.length + 1}…` : "Ask the tutor, or ask for a hint…",
+  pending.value ? `Answer to unlock hint ${s.value.revealedHints.length + 1}…` : "Ask the tutor, or type “hint”…",
 );
 
 function toBottom() {
@@ -50,33 +67,68 @@ function toBottom() {
 }
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/** Prepared replies, used when the AI is not available. */
+function scripted(mode: TutorMode, typed: string, about: number | null): TutorAnswer {
+  const count = s.value.exchanges.length;
+  if (mode === "check" && about !== null) return tutorReply(props.content, `I'm stuck on step ${about + 1}.`, count, about);
+  if (mode === "notation")
+    return { text: "Which symbol or line of the exercise is unclear? Name it, and say what you think it means first.", step: null, locked: false };
+  return tutorReply(props.content, typed, count, about);
+}
+
 /**
- * One message from the student. While the tutor waits for an answer, typed text is that answer;
- * a hint request or a menu question is still treated as what it is.
+ * One message from the student. While the tutor waits for an answer to unlock a hint, typed text is that
+ * answer; a hint request, a request for the answer or a quick action is still treated as what it is.
  */
-async function send(raw: string, opts: { about?: number | null; menu?: boolean } = {}) {
+async function send(raw: string, opts: { about?: number | null; mode?: TutorMode } = {}) {
   const typed = raw.trim();
-  if (!typed) {
-    notice.value = pending.value ? "Write an answer first. It isn't marked." : "Type a message, or pick something from Quick ask.";
+  if (!typed || thinking.value) {
+    if (!typed) notice.value = pending.value ? "Write an answer first. It isn't marked." : "Type a message, or use one of the quick actions.";
     return;
   }
   notice.value = "";
   request.value = "";
   const about = opts.about ?? null;
+  const past = ai.history(s.value);
   youSay(s.value, typed, about);
   thinking.value = true;
   toBottom();
-  await wait(650);
-  const r = tutorReply(props.content, typed, s.value.exchanges.length, about);
-  if (isHintRequest(typed)) askForHint(s.value, props.content);
-  else if (pending.value && !opts.menu && !r.locked) answerQuestion(s.value, props.content, typed);
-  else {
-    const step = r.step ?? nextStepToTry(s.value, props.content);
-    s.value.exchanges.push({ question: typed, reply: r.text, about, step, locked: r.locked });
-    tutorSays(s.value, r.text, step, r.locked);
+
+  try {
+    if (!opts.mode && isHintRequest(typed)) {
+      const n = requestHint(s.value, props.content);
+      if (n) {
+        const r = await ai.hint(s.value, n, past);
+        deliverHint(s.value, props.content, n, r?.text ?? props.content.hints[n - 1]);
+      } else await wait(400);
+    } else if (!opts.mode && pending.value && !answerRequest.test(typed)) {
+      // Answering the unlock question is local: any non-empty answer counts, nothing is marked
+      await wait(500);
+      answerQuestion(s.value, props.content, typed);
+    } else {
+      const mode = opts.mode ?? "chat";
+      const r = (await ai.tutor(s.value, mode, typed, about, past)) ?? (await wait(650), scripted(mode, typed, about));
+      const step = r.step ?? (mode === "notation" ? null : nextStepToTry(s.value, props.content));
+      s.value.exchanges.push({ question: typed, reply: r.text, about, step, locked: r.locked });
+      tutorSays(s.value, r.text, step, r.locked);
+    }
+  } finally {
+    thinking.value = false;
+    toBottom();
   }
-  thinking.value = false;
-  toBottom();
+}
+
+function quick(mode: Exclude<TutorMode, "chat">) {
+  if (mode === "check") {
+    const n = checkStep.value;
+    if (n === null) {
+      notice.value = "Write a step first, then the tutor can check it.";
+      return;
+    }
+    return send(`Check my step ${n + 1}.`, { about: n, mode });
+  }
+  if (mode === "start") return send("I don't know where to start.", { mode });
+  return send("Explain this notation.", { about: s.value.activeStep, mode });
 }
 
 /** Test aid: the prepared text for whatever the tutor is waiting for. */
@@ -90,119 +142,106 @@ function fillSample() {
 }
 const dot = (o: string) =>
   o === "you" ? "bg-forest" : o === "revised" ? "bg-sun-deep" : o === "prompted" ? "bg-iris" : o === "supplied" ? "bg-coral" : o === "mixed" ? "bg-sun-deep" : "bg-muted-foreground";
-const tabClass =
-  "text-muted-foreground data-[state=active]:text-foreground h-auto flex-none rounded-none border-b-2 border-transparent px-0 pb-3 data-[state=active]:border-foreground data-[state=active]:bg-transparent data-[state=active]:shadow-none";
+const quickClass = "bg-card hover:bg-foreground/5 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] font-semibold transition-colors disabled:opacity-50";
 </script>
 
 <template>
   <div class="flex h-full min-h-0 flex-col">
-    <UiTabs v-model="tab" class="flex min-h-0 flex-1 flex-col gap-0">
-      <div class="px-5 pt-5" :class="sheet ? 'pr-14' : ''">
-        <UiTabsList class="h-auto w-full justify-start gap-6 rounded-none border-b bg-transparent p-0">
-          <UiTabsTrigger value="tutor" :class="tabClass">Tutor</UiTabsTrigger>
-          <UiTabsTrigger value="sources" :class="tabClass">Who thought it? <span class="text-muted-foreground font-medium">{{ entries.length }}</span></UiTabsTrigger>
-        </UiTabsList>
-      </div>
-
-      <!-- TUTOR: one chat -->
-      <UiTabsContent value="tutor" class="flex min-h-0 flex-1 flex-col">
-        <div ref="scroller" class="min-h-0 flex-1 overflow-y-auto px-5 py-5" aria-live="polite" aria-label="Chat with the tutor">
-          <p v-if="!s.chat.length" class="text-muted-foreground text-[15px] leading-relaxed">
-            Say what you tried or where you're stuck, or pick a hint or a common question from <strong class="text-foreground">Quick ask</strong>. The tutor replies with a question, not the answer.
-          </p>
-
-          <UiMessageGroup class="gap-4">
-            <UiMessage v-for="(m, i) in s.chat" :key="i" :align="m.role === 'you' ? 'end' : 'start'">
-              <UiMessageContent>
-                <!-- Only the student's own messages sit in a bubble; the tutor writes plain text -->
-                <UiBubble v-if="m.role === 'you'" variant="default" align="end">
-                  <UiBubbleContent>{{ m.text }}</UiBubbleContent>
-                </UiBubble>
-                <div v-else class="space-y-1 text-[15px] leading-relaxed">
-                  <p v-if="m.kind === 'hint'" class="flex items-center gap-1.5 text-sm font-bold"><Lightbulb class="size-4" /> Hint {{ m.hint }}</p>
-                  <p v-if="m.locked" class="text-muted-foreground flex items-center gap-1.5 text-xs font-semibold"><Lock class="size-3" /> Full answer withheld</p>
-                  <RichText :text="m.text" />
-                  <button
-                    v-if="m.step != null"
-                    class="text-foreground mt-1 flex items-center gap-1 text-sm font-semibold underline underline-offset-4"
-                    @click="emit('focusStep', m.step!)"
-                  >
-                    Try it in step {{ m.step + 1 }} <ArrowRight class="size-3.5" />
-                  </button>
-                </div>
-              </UiMessageContent>
-            </UiMessage>
-
-            <UiMessage v-if="thinking">
-              <UiMessageContent>
-                <p class="text-muted-foreground flex items-center gap-2 text-[15px]"><UiSpinner class="size-4" /> <span class="shimmer">Typing…</span></p>
-              </UiMessageContent>
-            </UiMessage>
-          </UiMessageGroup>
-        </div>
-
-        <!-- Composer -->
-        <form class="space-y-2 px-4 pt-1 pb-4" @submit.prevent="send(request)">
-          <p v-if="notice" role="status" class="bg-warning text-warning-foreground rounded-xl px-3.5 py-2 text-sm font-medium">{{ notice }}</p>
-          <SampleInput label="message to the tutor" @fill="fillSample">
-            <UiInputGroup class="bg-card rounded-2xl">
-              <UiLabel for="tutor-input" class="sr-only">Message to the tutor</UiLabel>
-              <UiInputGroupTextarea
-                id="tutor-input"
-                v-model="request"
-                rows="2"
-                class="max-h-40 min-h-[56px] text-[15px]"
-                :placeholder="placeholder"
-                @keydown.enter.exact.prevent="send(request)"
-              />
-              <UiInputGroupAddon align="block-end" class="justify-between">
-                <span class="flex items-center gap-1.5">
-                  <!-- Hint is its own button, not folded into "Ask about…", so it's the one place that gives a hint -->
-                  <UiInputGroupButton variant="outline" size="sm" class="rounded-full" :disabled="noHints" :title="hintLabel" @click="send('Give me a hint', { menu: true })">
-                    <Lightbulb /> {{ hintLabel }}
-                  </UiInputGroupButton>
-                  <UiDropdownMenu>
-                    <UiDropdownMenuTrigger as-child>
-                      <UiInputGroupButton variant="ghost" size="icon-sm" class="rounded-full" aria-label="Ask about…"><ListPlus /></UiInputGroupButton>
-                    </UiDropdownMenuTrigger>
-                    <UiDropdownMenuContent align="start" side="top" class="w-72 rounded-2xl p-1.5">
-                      <UiDropdownMenuItem v-if="!hasWork(s)" class="rounded-xl py-2.5" @select="send('I don\'t know where to start.', { menu: true })"><Compass /> I don't know where to start</UiDropdownMenuItem>
-                      <UiDropdownMenuLabel class="text-muted-foreground text-xs font-semibold">I'm stuck on…</UiDropdownMenuLabel>
-                      <UiDropdownMenuItem v-for="(st, n) in content.steps" :key="st.label" class="rounded-xl py-2.5" @select="send(`I'm stuck on step ${n + 1}.`, { about: n, menu: true })">
-                        <Target /> Step {{ n + 1 }}: {{ st.label }}
-                      </UiDropdownMenuItem>
-                    </UiDropdownMenuContent>
-                  </UiDropdownMenu>
-                </span>
-                <UiInputGroupButton type="submit" variant="default" size="icon-sm" class="rounded-full" aria-label="Send to tutor" :disabled="thinking"><Send /></UiInputGroupButton>
-              </UiInputGroupAddon>
-            </UiInputGroup>
-          </SampleInput>
-          <p class="text-muted-foreground flex items-center gap-1.5 px-1 text-xs font-medium"><Lock class="size-3" /> The tutor won't give full answers</p>
-        </form>
-      </UiTabsContent>
-
-      <!-- WHO THOUGHT IT -->
-      <UiTabsContent value="sources" class="min-h-0 flex-1 overflow-y-auto px-5 py-6">
-        <p class="text-muted-foreground mb-6 text-[15px] leading-relaxed">Everything in this exercise so far, and who it came from.</p>
-        <p v-if="!entries.length" class="text-muted-foreground text-[15px]">Nothing yet. Steps you write appear here.</p>
-        <ol>
-          <li v-for="(c, i) in entries" :key="c.id" class="grid grid-cols-[14px_minmax(0,1fr)] gap-x-3.5">
+    <!-- WHO THOUGHT IT: stacked over the tutor and always open (variant A) -->
+    <section v-if="variant.whoThoughtIt" aria-labelledby="who-title" class="flex max-h-[34%] min-h-[150px] flex-none flex-col border-b" :class="sheet ? 'pr-10' : ''">
+      <h2 id="who-title" class="flex items-center gap-2 px-5 pt-5 pb-2 text-sm font-bold">
+        <Users class="text-iris size-4" /> Who thought it? <span class="text-muted-foreground font-medium">{{ entries.length }}</span>
+      </h2>
+      <div class="min-h-0 flex-1 overflow-y-auto px-5 pb-4">
+        <p v-if="!entries.length" class="text-muted-foreground text-sm leading-relaxed">Nothing yet. Steps you write, hints and tutor questions appear here, with who they came from.</p>
+        <ol v-else>
+          <li v-for="(c, i) in entries" :key="c.id" class="grid grid-cols-[12px_minmax(0,1fr)] gap-x-3">
             <div class="flex flex-col items-center pt-1.5">
-              <span class="size-2.5 rounded-full" :class="dot(displayOrigin(c, s.flags))" />
+              <span class="size-2 rounded-full" :class="dot(displayOrigin(c, s.flags))" />
               <span v-if="i < entries.length - 1" class="bg-foreground/15 mt-1 w-px flex-1" aria-hidden="true" />
             </div>
-            <div class="pb-6">
-              <p class="flex flex-wrap items-baseline justify-between gap-x-3">
-                <span class="font-display font-bold">{{ c.title }}</span>
+            <div class="min-w-0 pb-3">
+              <p class="flex flex-wrap items-baseline justify-between gap-x-2">
+                <button v-if="c.step !== null" class="font-display text-left text-sm font-bold underline-offset-4 hover:underline" @click="emit('focusStep', c.step!)">{{ c.title }}</button>
+                <span v-else class="font-display text-sm font-bold">{{ c.title }}</span>
                 <span class="text-muted-foreground text-xs font-semibold">{{ originLabels[displayOrigin(c, s.flags)] }}</span>
               </p>
-              <div class="text-muted-foreground mt-1 line-clamp-2 text-[15px] leading-6"><RichText :text="c.evidence" /></div>
-              <UiButton v-if="c.step !== null" size="sm" variant="ghost" class="-ml-3 mt-1" @click="emit('focusStep', c.step!)">Show in attempt <ArrowRight /></UiButton>
+              <div class="text-muted-foreground line-clamp-1 text-[13px] leading-5"><RichText :text="c.evidence" /></div>
             </div>
           </li>
         </ol>
-      </UiTabsContent>
-    </UiTabs>
+      </div>
+    </section>
+
+    <!-- TUTOR: one chat -->
+    <h2 class="border-foreground/8 mx-5 flex flex-none items-center gap-2 border-b pt-4 pb-2 text-sm font-bold" :class="sheet && !variant.whoThoughtIt ? 'mr-14 pt-5' : ''">Tutor</h2>
+    <div ref="scroller" class="min-h-0 flex-1 overflow-y-auto px-5 pt-3 pb-4" aria-live="polite" aria-label="Chat with the tutor">
+      <p v-if="!s.chat.length" class="text-muted-foreground text-[15px] leading-relaxed">
+        Say what you tried or where you're stuck, or use a quick action below. The tutor replies with a question, not the answer.
+      </p>
+
+      <UiMessageGroup class="gap-4">
+        <UiMessage v-for="(m, i) in s.chat" :key="i" :align="m.role === 'you' ? 'end' : 'start'">
+          <UiMessageContent>
+            <!-- Only the student's own messages sit in a bubble; the tutor writes plain text -->
+            <UiBubble v-if="m.role === 'you'" variant="default" align="end">
+              <UiBubbleContent>{{ m.text }}</UiBubbleContent>
+            </UiBubble>
+            <div v-else class="space-y-1 text-[15px] leading-relaxed">
+              <p v-if="m.kind === 'hint'" class="flex items-center gap-1.5 text-sm font-bold"><Lightbulb class="size-4" /> Hint {{ m.hint }}</p>
+              <p v-if="m.locked" class="text-muted-foreground flex items-center gap-1.5 text-xs font-semibold"><Lock class="size-3" /> Full answer withheld</p>
+              <RichText :text="m.text" />
+              <button
+                v-if="m.step != null"
+                class="text-foreground mt-1 flex items-center gap-1 text-sm font-semibold underline underline-offset-4"
+                @click="emit('focusStep', m.step!)"
+              >
+                Try it in step {{ m.step + 1 }} <ArrowRight class="size-3.5" />
+              </button>
+            </div>
+          </UiMessageContent>
+        </UiMessage>
+
+        <UiMessage v-if="thinking">
+          <UiMessageContent>
+            <p class="text-muted-foreground flex items-center gap-2 text-[15px]"><UiSpinner class="size-4" /> <span class="shimmer">Thinking…</span></p>
+          </UiMessageContent>
+        </UiMessage>
+      </UiMessageGroup>
+    </div>
+
+    <!-- Quick actions, right above the input -->
+    <div class="flex flex-none flex-wrap gap-1.5 px-4 pb-2" role="group" aria-label="Quick actions">
+      <button type="button" :class="quickClass" :disabled="thinking || !hasWork(s)" :title="hasWork(s) ? '' : 'Write a step first'" @click="quick('check')">
+        <SearchCheck class="size-3.5" /> Check my step<span v-if="checkStep !== null" class="text-muted-foreground">&nbsp;{{ checkStep + 1 }}</span>
+      </button>
+      <button type="button" :class="quickClass" :disabled="thinking" @click="quick('start')"><Compass class="size-3.5" /> I don't know where to start</button>
+      <button type="button" :class="quickClass" :disabled="thinking" @click="quick('notation')"><BookOpenText class="size-3.5" /> Explain this notation</button>
+    </div>
+
+    <!-- Composer -->
+    <form class="flex-none space-y-2 px-4 pb-4" @submit.prevent="send(request)">
+      <p v-if="notice" role="status" class="bg-warning text-warning-foreground rounded-xl px-3.5 py-2 text-sm font-medium">{{ notice }}</p>
+      <SampleInput label="message to the tutor" @fill="fillSample">
+        <UiInputGroup class="bg-card rounded-2xl">
+          <UiLabel for="tutor-input" class="sr-only">Message to the tutor</UiLabel>
+          <UiInputGroupTextarea
+            id="tutor-input"
+            v-model="request"
+            rows="2"
+            class="max-h-40 min-h-[56px] text-[15px]"
+            :placeholder="placeholder"
+            @keydown.enter.exact.prevent="send(request)"
+          />
+          <UiInputGroupAddon align="block-end" class="justify-end">
+            <UiInputGroupButton type="submit" variant="default" size="icon-sm" class="rounded-full" aria-label="Send to tutor" :disabled="thinking"><Send /></UiInputGroupButton>
+          </UiInputGroupAddon>
+        </UiInputGroup>
+      </SampleInput>
+      <p class="text-muted-foreground flex items-center gap-1.5 px-1 text-xs font-medium"><Lightbulb class="size-3" /> {{ hintLine }}</p>
+      <p class="text-muted-foreground flex items-center gap-1.5 px-1 text-xs font-medium">
+        <Lock class="size-3" /> The tutor won't give full answers<template v-if="ai.status.value === 'offline'"> · AI offline, prepared replies</template>
+      </p>
+    </form>
   </div>
 </template>

@@ -1,6 +1,5 @@
-/** Shared tutor-rail open/tab state, so a header shortcut can jump straight to "Who thought it?" from anywhere. */
+/** Shared tutor-rail open state, so the footer button and other screens can open it. */
 export function useTutorPanel() {
   const open = useState("tutor-panel-open", () => false);
-  const tab = useState<"tutor" | "sources">("tutor-panel-tab", () => "tutor");
-  return { open, tab };
+  return { open };
 }

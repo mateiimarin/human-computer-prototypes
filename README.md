@@ -42,9 +42,34 @@ npm ci
 npm run dev
 ```
 
-Prototype 1 runs on port 3000; Prototype 2 runs on port 3002. Both use authored demo
-content and browser-local state; neither currently requires API keys or environment variables.
-See each app's README for walkthroughs and test commands.
+Prototype 1 runs on port 3000; Prototype 2 runs on port 3002. Both keep their state in the
+browser. Prototype 2 uses authored demo content only. See each app's README for walkthroughs
+and test commands.
+
+### Prototype 1: AI tutor and A/B variants (Milestone 4)
+
+Prototype 1's tutor chat, hints and attempt review are written by Claude through the server
+routes in `Prototype 1/app/server/api/ai/`. They need one environment variable:
+
+| Variable | Where | Purpose |
+| --- | --- | --- |
+| `ANTHROPIC_API_KEY` | `Prototype 1/app/.env` locally (copy `.env.example`); Vercel → Settings → Environment Variables | Claude API key, used only on the server |
+
+Without it the app still works and falls back to the prepared replies; the tutor then shows
+"AI offline, prepared replies". After adding the variable in Vercel, redeploy.
+
+Both variants use the optimized Work-page layout from the Milestone 3 notebook (hint button
+removed, hints by typing "hint"; quick actions above the chat input; "% done by me" in the
+header; no timer). They differ in one thing, set in `app/lib/variants.ts`:
+
+| Variant | URL | "Who thought it?" |
+| --- | --- | --- |
+| A | `…/?variant=a` | stacked in the tutor sidebar, always open, and the full Reflect page |
+| B | `…/?variant=b` | removed everywhere; Reflect shows only what is still open |
+
+`?variant=` works on any page and is remembered in that browser until another one is opened;
+with none set, the app uses A. The current variant is shown at the bottom of the About dialog
+and in the session menu (⋮).
 
 ## Before committing
 

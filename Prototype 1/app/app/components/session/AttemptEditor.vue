@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ChevronDown, Flag, NotebookPen, Sparkles } from "@lucide/vue";
 import type { TaskContent } from "~/data/types";
-import { hasOpenGap, isStale, latestReview, nextOutcome } from "~/domain/session";
+import { currentGap, hasOpenGap, isStale, latestReview, nextOutcome } from "~/domain/session";
 
 const props = defineProps<{ content: TaskContent; error?: string }>();
 const s = useSession();
@@ -11,7 +11,8 @@ const flash = ref<number | null>(null);
 const review = computed(() => latestReview(s.value));
 const stale = computed(() => isStale(s.value));
 const open = computed(() => hasOpenGap(s.value));
-const gapStep = computed(() => props.content.gap.step);
+const gap = computed(() => currentGap(s.value, props.content));
+const gapStep = computed(() => gap.value.step);
 const attempt = computed(() => (review.value?.version ?? 0) + (stale.value || !review.value ? 1 : 0));
 const filled = computed(() => s.value.blocks.map((b) => !!b.trim()));
 
@@ -94,7 +95,7 @@ const hasMath = (b: string | undefined) => !!b && /\$[^$\n]+\$/.test(b);
 
           <!-- What the last review said about this step, kept next to the text being revised -->
           <div v-if="open && i === gapStep" class="border-warning-foreground/50 bg-warning/60 mt-1 mb-3 space-y-1.5 rounded-r-2xl border-l-4 py-3 pr-4 pl-4 text-[15px] leading-snug">
-            <p class="text-warning-foreground font-bold">{{ content.gap.title }}</p>
+            <p class="text-warning-foreground font-bold"><RichText :text="gap.title" /></p>
             <p v-if="review?.explained" class="text-warning-foreground/90">You explained: “{{ review.explanation }}”</p>
           </div>
 
@@ -106,6 +107,7 @@ const hasMath = (b: string | undefined) => !!b && /\$[^$\n]+\$/.test(b);
               :model-value="s.blocks[i]"
               :placeholder="step.placeholder"
               @update:model-value="setBlock(i, $event)"
+              @focus="s.activeStep = i"
             />
           </SampleInput>
           <p v-if="hasMath(s.blocks[i])" class="text-muted-foreground mt-2.5 overflow-x-auto px-1 text-[17px] leading-8" aria-label="Preview of your step"><RichText :text="s.blocks[i]!" /></p>

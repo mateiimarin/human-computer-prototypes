@@ -22,10 +22,10 @@ async function setup(page: Page, hints = 3) {
   await page.waitForURL("**/work");
 }
 
-/** Asks for the next hint through the Quick ask menu. */
+/** Asks for the next hint in the chat (the optimized layout has no hint button). */
 async function askForHint(page: Page) {
-  await page.getByRole("button", { name: "Quick ask" }).click();
-  await page.getByRole("menuitem", { name: "Give me a hint" }).click();
+  await page.locator("#tutor-input").fill("hint");
+  await page.locator("#tutor-input").press("Enter");
 }
 
 async function fillAttempt(page: Page) {
@@ -39,7 +39,7 @@ test("the About dialog opens on load, explains the limits, the test button and t
   await page.goto("/");
   const dialog = page.getByRole("dialog", { name: "About this prototype" });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByText("No AI is connected")).toBeVisible();
+  await expect(dialog.getByText(/written by an AI/)).toBeVisible();
   await expect(dialog.getByText("Fill sample")).toBeVisible();
   for (const n of ["N1", "N2", "N3", "N4"]) await expect(dialog.getByText(n, { exact: true })).toBeVisible();
   await expect(dialog.getByText("N5", { exact: true })).toHaveCount(0);

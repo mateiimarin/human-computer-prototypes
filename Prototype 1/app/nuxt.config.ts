@@ -43,4 +43,6 @@ export default defineNuxtConfig({
     layoutTransition: { name: "layout", mode: "out-in" },
   },
   typescript: { strict: true },
+  // The AI review can take a while; give the Vercel functions in server/api/ai room to finish
+  nitro: { vercel: { functions: { maxDuration: 60 } } },
 });

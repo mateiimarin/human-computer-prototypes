@@ -31,6 +31,22 @@ and reflect redirect to work until something has been submitted). Unknown exerci
 - A session is created when an exercise's set-up opens and moves through `setup → work → review → reflect → done`.
   *Finish* sets `done` and keeps the session, so the exercise can be viewed or reopened. *Start over* deletes it.
 
+## AI and A/B variants (Milestone 4)
+
+- `server/api/ai/{tutor,hint,review}.post.ts` call Claude (`server/utils/claude.ts`, structured JSON output) with the
+  exercise, the student's steps and the recent chat. `composables/useAi.ts` calls them; every call resolves to `null`
+  when the AI isn't available, and the caller uses the prepared content instead (`tutorReply`, `content.hints`, the
+  scripted review outcome).
+- Hint *gating* stays local and deterministic (`requestHint` → `deliverHint`); only the hint text is written by the AI.
+  Answers to the unlock questions are never sent to the AI.
+- A review starts as `pending`; the review screen waits for `applyAiReview` (up to a minute) before showing a result. The
+  AI's problem lives on the review (`review.gap`, `review.supported`); `currentGap()` falls back to `content.gap`.
+- Work-page layout follows the Milestone 3 optimization: "Who thought it?" stacked at the top of the tutor sidebar,
+  quick actions ("Check my step", "I don't know where to start", "Explain this notation") above the chat input, no
+  hint button, "% done by me" (`shareByYou`) in the header, no timer. The sidebar is open by default on laptop width.
+- `lib/variants.ts` defines the variants; `plugins/variant.client.ts` reads `?variant=a|b` and keeps it in
+  `localStorage`; `useVariant()` exposes it. Variant B hides "Who thought it?" in the sidebar and on Reflect.
+
 ## Content
 
 `data/content/*.ts` is one file per exercise: statement, steps and scaffold prompts, five hints, gate questions, tutor keyword

@@ -3,6 +3,11 @@ import { contents } from "../app/data/content";
 import {
   advanceGate,
   answerQuestion,
+  applyAiReview,
+  currentGap,
+  deliverHint,
+  requestHint,
+  shareByYou,
   askForHint,
   canRequestHint,
   hasPendingQuestion,
@@ -25,6 +30,7 @@ import {
   submitReview,
   tutorReply,
 } from "../app/domain/session";
+import { parseVariant } from "../app/lib/variants";
 
 const content = contents.t1!;
 
@@ -295,5 +301,89 @@ describe("explain it back feedback (B4)", () => {
     const fb = explainBackFeedback(clear, content);
     expect(fb.gap).toBeNull();
     expect(fb.covered).toHaveLength(3);
+  });
+});
+
+describe("AI-written hints", () => {
+  it("unlocks a hint first, then shows whatever text was written for it", () => {
+    const s = createSession("t1");
+    s.blocks[0] = "For n = 1, T(1) = 1.";
+    const n = requestHint(s, content);
+    expect(n).toBe(1);
+    expect(s.chat).toEqual([]); // nothing shown until the text arrives
+    deliverHint(s, content, n!, "Look at what your hypothesis assumes.");
+    expect(s.chat.map((m) => m.kind)).toEqual(["hint", "question"]);
+    expect(contributionEntries(s, content).find((c) => c.id === "hint-0")!.evidence).toBe("Look at what your hypothesis assumes.");
+  });
+
+  it("says why not, and unlocks nothing, when a hint isn't allowed", () => {
+    const s = createSession("t1");
+    expect(requestHint(s, content)).toBeNull();
+    expect(s.revealedHints).toEqual([]);
+    expect(s.chat.at(-1)!.text).toMatch(/Write a first step/);
+  });
+});
+
+describe("AI review", () => {
+  const gap = { step: 2, title: "Does step 3 use the hypothesis?", detail: "It never uses it.", prompt: "Where could it?", revisit: "Induction step: use the hypothesis" };
+
+  it("replaces the prepared problem with the AI's", () => {
+    const s = createSession("t1");
+    s.blocks = [...content.samples.issue];
+    submitReview(s);
+    s.reviews[0]!.pending = true;
+    expect(hasOpenGap(s)).toBe(false); // not decided while pending
+    applyAiReview(s, content, 1, { outcome: "issue", gap, supported: ["a", "b", ""] });
+    expect(hasOpenGap(s)).toBe(true);
+    expect(currentGap(s, content)).toEqual(gap);
+    expect(nextStepToTry(s, content)).toBe(2);
+  });
+
+  it("calls the same problem in the same step twice a repeat, and a clean attempt clear", () => {
+    const s = createSession("t1");
+    s.blocks = [...content.samples.issue];
+    submitReview(s);
+    applyAiReview(s, content, 1, { outcome: "issue", gap, supported: [] });
+    s.blocks[2] = "changed";
+    submitReview(s);
+    applyAiReview(s, content, 2, { outcome: "issue", gap, supported: [] });
+    expect(s.reviews[1]!.outcome).toBe("repeat");
+    s.blocks[2] = "fixed";
+    submitReview(s);
+    applyAiReview(s, content, 3, { outcome: "clear", gap: null, supported: [] });
+    expect(hasOpenGap(s)).toBe(false);
+  });
+
+  it("keeps the prepared outcome when there is no AI review", () => {
+    const s = createSession("t1");
+    s.blocks = [...content.samples.issue];
+    submitReview(s);
+    s.reviews[0]!.pending = true;
+    applyAiReview(s, content, 1, null);
+    expect(s.reviews[0]!.pending).toBe(false);
+    expect(s.reviews[0]!.outcome).toBe("issue");
+    expect(currentGap(s, content)).toEqual(content.gap);
+  });
+});
+
+describe("% done by me", () => {
+  it("is empty with nothing to count, then the share of entries from the student", () => {
+    const s = createSession("t1");
+    expect(shareByYou(s, content)).toBeNull();
+    s.blocks[0] = "mine";
+    expect(shareByYou(s, content)).toBe(100);
+    s.exchanges.push({ question: "q", reply: "r" });
+    expect(shareByYou(s, content)).toBe(50);
+    applyPolicy(s, 4); // setting changes don't count
+    expect(shareByYou(s, content)).toBe(50);
+  });
+});
+
+describe("A/B variants", () => {
+  it("accepts a and b in any case, and nothing else", () => {
+    expect(parseVariant("B")).toBe("b");
+    expect(parseVariant(["a"])).toBe("a");
+    expect(parseVariant("c")).toBeNull();
+    expect(parseVariant(undefined)).toBeNull();
   });
 });

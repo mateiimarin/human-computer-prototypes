@@ -1,16 +1,17 @@
 <script setup lang="ts">
 const { open } = useIntro();
+const { config: variant, id: variantId } = useVariant();
 
 // Opens on every page load, since a reload also resets the prototype.
 onMounted(() => (open.value = true));
 
 const expect = [
-  "No AI is connected. Tutor replies and feedback are written in advance for one fixed flow.",
-  "They don't react to what you type, so they can be off or not fit your answer. That is expected.",
-  "Judge the flow, not the answers: questions and hints, a mistake, feedback, a revision.",
+  "The tutor, the hints and the review of your attempt are written by an AI (Claude) and react to what you write.",
+  "The tutor is told not to give full answers: it asks questions and points you back to your own steps.",
+  "If the AI can't be reached, prepared replies for one fixed flow are used instead, and the tutor says so.",
 ];
 
-const needs = [
+const needs = computed(() => [
   {
     id: "N1",
     name: "Friction during problem-solving",
@@ -19,7 +20,14 @@ const needs = [
   {
     id: "N2",
     name: "Telling what you understood from what you followed",
-    how: "“Who thought it?” lets you trace how the exercise went and who did what: every step, hint and tutor question, and whether it came from you or the tutor. You can correct a label.",
+    how: "“Who thought it?” lets you trace how the exercise went and who did what: every step, hint and tutor question, and whether it came from you or the tutor. You can correct a label. The “% done by me” meter at the top sums it up.",
+    variant: "a",
+  },
+  {
+    id: "N2",
+    name: "Telling what you understood from what you followed",
+    how: "The “% done by me” meter at the top shows how much of the exercise so far is your own work, compared with hints and tutor questions.",
+    variant: "b",
   },
   {
     id: "N3",
@@ -31,7 +39,7 @@ const needs = [
     name: "Staged hints, no full solutions",
     how: "You choose 0–5 hints, unlocked one at a time. The tutor never gives the full answer.",
   },
-];
+].filter((n) => !("variant" in n) || n.variant === (variant.value.whoThoughtIt ? "a" : "b")));
 </script>
 
 <template>
@@ -80,7 +88,7 @@ const needs = [
       </div>
 
       <div class="bg-background/95 sticky bottom-0 flex items-center justify-between gap-3 border-t px-6 py-4 backdrop-blur sm:px-8">
-        <p class="text-muted-foreground text-sm">You can reopen this with “About this prototype”.</p>
+        <p class="text-muted-foreground text-sm">You can reopen this with “About this prototype”. <span class="opacity-70">Variant {{ variantId.toUpperCase() }}</span></p>
         <UiButton size="lg" @click="open = false">Start</UiButton>
       </div>
     </UiDialogContent>

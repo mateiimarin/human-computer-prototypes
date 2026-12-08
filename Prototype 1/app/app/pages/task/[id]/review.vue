@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ArrowLeft, ArrowRight, Check, CornerDownRight, Flag, Loader2, PencilLine } from "@lucide/vue";
 import type { Confidence } from "~/data/types";
-import { explainIssue, hasOpenGap, isStale, latestReview, markRevised } from "~/domain/session";
+import { applyAiReview, explainIssue, hasOpenGap, isStale, latestReview, markRevised, reviewGap, reviewSupported } from "~/domain/session";
 
 const confidenceOptions: { value: Confidence; label: string }[] = [
   { value: "low", label: "Low" },
@@ -22,7 +22,9 @@ const open = computed(() => hasOpenGap(s.value));
 const stale = computed(() => isStale(s.value));
 const earlier = computed(() => s.value.reviews.slice(0, -1).filter((x) => x.explained).at(-1));
 const finishOpen = ref(false);
-const gapStep = computed(() => content.value.gap.step);
+const gap = computed(() => reviewGap(r.value, content.value));
+const supported = computed(() => reviewSupported(r.value, content.value));
+const gapStep = computed(() => gap.value.step);
 const canRevise = computed(() => r.value.explained || !!s.value.explainDraft.trim());
 
 /* Labelled wait while the review is prepared */
@@ -38,6 +40,10 @@ onMounted(async () => {
     stage.value = i;
     await new Promise((res) => setTimeout(res, 750));
   }
+  // The AI review usually takes longer than the animation: wait for it, up to a minute, then use the prepared one
+  const started = Date.now();
+  while (r.value?.pending && Date.now() - started < 60_000) await new Promise((res) => setTimeout(res, 250));
+  if (r.value?.pending) applyAiReview(s.value, content.value, r.value.version, null);
   stage.value = stageLabels.value.length;
   await new Promise((res) => setTimeout(res, 350));
   s.value.seenReview = r.value.version;
@@ -131,15 +137,15 @@ async function toReflection() {
                 <CornerDownRight class="mt-0.5 size-4 shrink-0" /> Depends on step {{ gapStep + 1 }}. Fix that one first.
               </p>
               <p v-else-if="!(open && i === gapStep)" class="text-forest mt-3 flex items-start gap-2 text-[15px] leading-snug font-medium">
-                <Check class="mt-0.5 size-4 shrink-0" :stroke-width="3" /> <span><RichText :text="content.supported[i]!" /></span>
+                <Check class="mt-0.5 size-4 shrink-0" :stroke-width="3" /> <span><RichText :text="supported[i] || content.supported[i]!" /></span>
               </p>
 
               <div v-else class="bg-warning text-warning-foreground mt-4 space-y-4 rounded-2xl p-5 sm:p-6">
                 <div class="space-y-2">
-                  <p class="font-display text-2xl leading-tight font-bold text-balance">{{ content.gap.title }}</p>
-                  <p class="text-[16px] leading-relaxed"><RichText :text="content.gap.detail" /></p>
+                  <p class="font-display text-2xl leading-tight font-bold text-balance"><RichText :text="gap.title" /></p>
+                  <p class="text-[16px] leading-relaxed"><RichText :text="gap.detail" /></p>
                   <p v-if="r.outcome === 'repeat'" class="border-warning-foreground/40 border-l-4 pl-3 text-[15px] font-medium">{{ content.repeatNote }}</p>
-                  <p class="text-[16px] font-semibold italic"><RichText :text="content.gap.prompt" /></p>
+                  <p class="text-[16px] font-semibold italic"><RichText :text="gap.prompt" /></p>
                 </div>
 
                 <UiCollapsible v-if="r.outcome === 'repeat' && earlier" class="text-sm">
