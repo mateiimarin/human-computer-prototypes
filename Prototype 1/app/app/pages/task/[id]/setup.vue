@@ -164,8 +164,10 @@ function begin() {
     s.value.budget = answers.hints;
     s.value.start = answers.start as StartApproach;
     s.value.starterGuidance = answers.starter === "offer";
+    s.value.scaffoldVisible = answers.start === "scaffold";
     s.value.started = true;
-    if (answers.start === "blank" && answers.starter === "offer" && app.content(id.value)) {
+    if (answers.starter === "offer" && app.content(id.value)) {
+      s.value.openTutor = true;
       const q = app.content(id.value)!.starterQuestion;
       s.value.exchanges.push({ question: "", reply: q, step: 0 });
       s.value.chat.push({ role: "tutor", kind: "question", text: q, step: 0 });
