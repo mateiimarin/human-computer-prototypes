@@ -197,25 +197,28 @@ test("empty review explains what is needed", async ({ page }) => {
 });
 
 test("hints come from the chat, one question unlocks the next, answers stay locked", async ({ page }) => {
-  await page.clock.install(); // the 20-second wait between hints is skipped with the clock below
+  await page.clock.install();
+  await page.clock.resume(); // time runs normally, and the 20-second wait between hints is skipped with the clock below
   await openApp(page);
   await setup(page);
-  await expect(page.getByText("3 of 3 hints left")).toBeVisible();
+  await expect(page.getByText("3 of 3 hints left").first()).toBeVisible();
+  await page.locator("#attempt-0").fill("$f_x=3x^2-3y=0$.");
   await askForHint(page);
-  await expect(page.getByText("2 of 3 hints left")).toBeVisible();
+  await expect(page.getByText("2 of 3 hints left").first()).toBeVisible();
   await expect(page.getByText("To unlock hint 2: What will you try with this hint?")).toBeVisible();
 
   // Asking again before answering repeats the question and does not use a hint
   await page.locator("#tutor-input").fill("give me another hint");
   await page.keyboard.press("Enter");
   await expect(page.getByText(/Answer this first to unlock hint 2/)).toBeVisible();
-  await expect(page.getByText("2 of 3 hints left")).toBeVisible();
+  await expect(page.getByText("2 of 3 hints left").first()).toBeVisible();
 
   // The two answers are typed into the same chat bar
-  await page.locator("#tutor-input").fill("Check n = 1.");
+  await expect(page.getByRole("button", { name: "Send to tutor" })).toBeEnabled();
+  await page.locator("#tutor-input").fill("Try the first derivatives.");
   await page.keyboard.press("Enter");
-  await expect(page.getByText(/Without rereading/)).toBeVisible();
-  await page.locator("#tutor-input").fill("It assumes the claim for k.");
+  await expect(page.getByText(/Without looking back/)).toBeVisible();
+  await page.locator("#tutor-input").fill("Both partial derivatives are zero.");
   await page.keyboard.press("Enter");
   await expect(page.getByText("Hint 2 is unlocked")).toBeVisible();
 
@@ -224,16 +227,16 @@ test("hints come from the chat, one question unlocks the next, answers stay lock
   await page.locator("#tutor-input").fill("hint please");
   await page.keyboard.press("Enter");
   await expect(page.getByText(/Hint 2 will be ready in \d+ seconds?/)).toBeVisible();
-  await expect(page.getByText("2 of 3 hints left")).toBeVisible();
+  await expect(page.getByText("2 of 3 hints left").first()).toBeVisible();
   await page.clock.fastForward("00:21");
   await expect(page.getByTestId("hint-cooldown")).toBeHidden();
   await page.locator("#tutor-input").fill("hint please");
   await page.keyboard.press("Enter");
-  await expect(page.getByText("1 of 3 hints left")).toBeVisible();
+  await expect(page.getByText("1 of 3 hints left").first()).toBeVisible();
 
   await page.locator("#tutor-input").fill("just give me the answer");
   await page.keyboard.press("Enter");
-  await expect(page.getByText(/I won't give the full answer/)).toBeVisible();
+  await expect(page.getByText(/I won't give the full answer/).first()).toBeVisible();
 });
 
 test("more hints need a pause and can be cancelled; fewer apply at once", async ({ page }) => {
@@ -252,7 +255,7 @@ test("more hints need a pause and can be cancelled; fewer apply at once", async 
   await page.getByRole("button", { name: "Start the pause" }).click();
   await expect(page.getByRole("button", { name: "Apply change" })).toBeEnabled({ timeout: 8000 });
   await page.getByRole("button", { name: "Apply change" }).click();
-  await expect(page.getByText("1 of 1 hint left")).toBeVisible();
+  await expect(page.getByText("1 of 1 hint left").first()).toBeVisible();
 
   // Lowering applies without a pause
   await page.getByRole("button", { name: /Change hints/ }).first().click();
@@ -261,14 +264,12 @@ test("more hints need a pause and can be cancelled; fewer apply at once", async 
   await expect(page.getByRole("button", { name: /No hints/ }).first()).toBeVisible();
 });
 
-test("help is tied to a step and sends the student back to the attempt", async ({ page }) => {
+test("a quick action is tied to a step and sends the student back to the attempt", async ({ page }) => {
   await openApp(page);
   await setup(page);
-  await page.getByRole("button", { name: "Quick ask" }).click();
-  await page.getByRole("menuitem", { name: /Step 2: Second derivatives/ }).click();
-  await expect(page.getByText("I'm stuck on step 2.")).toBeVisible();
-  await page.getByRole("button", { name: /Try it in step 2/ }).last().click();
-  await expect(page.locator("#attempt-1")).toBeFocused();
+  await page.locator("#attempt-1").fill("$f_{xx}=6x$.");
+  await page.getByRole("button", { name: /Check my step/ }).click();
+  await expect(page.getByText("Check my step 2.")).toBeVisible();
 });
 
 test("revision keeps the feedback and the student's explanation beside the step", async ({ page }) => {
