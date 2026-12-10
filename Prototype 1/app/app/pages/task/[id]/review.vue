@@ -191,9 +191,7 @@ async function toReflection() {
                   </template>
                   <template v-else>
                     <UiLabel for="explanation" class="font-display text-lg font-bold">Why does this step fail?</UiLabel>
-                    <SampleInput label="explanation" class="pt-1" @fill="s.explainDraft = content.sampleAnswers.explanation">
-                      <UiTextarea id="explanation" v-model="s.explainDraft" class="bg-card text-foreground min-h-[110px] text-[16px]" placeholder="Write it in your own words. It isn't marked." aria-describedby="explain-help" />
-                    </SampleInput>
+                    <UiTextarea id="explanation" v-model="s.explainDraft" class="bg-card text-foreground mt-1 min-h-[110px] text-[16px]" placeholder="Write it in your own words. It isn't marked." aria-describedby="explain-help" />
                     <div class="flex items-center gap-2.5 pt-1">
                       <span class="text-sm font-semibold">How sure are you?</span>
                       <div class="flex gap-1.5" role="radiogroup" aria-label="How sure are you about this explanation">

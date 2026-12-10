@@ -33,9 +33,7 @@ function submit() {
 
     <div v-if="!submitted" class="mt-9 space-y-4">
       <UiLabel for="explain-back" class="font-display text-lg font-bold">What is the approach, and why does it work?</UiLabel>
-      <SampleInput label="explanation" @fill="s.explainBackDraft = content.sampleAnswers.explanation">
-        <UiTextarea id="explain-back" v-model="s.explainBackDraft" class="bg-card min-h-[160px] text-[16px]" placeholder="Describe the steps and why each one holds, from memory." />
-      </SampleInput>
+      <UiTextarea id="explain-back" v-model="s.explainBackDraft" class="bg-card min-h-[160px] text-[16px]" placeholder="Describe the steps and why each one holds, from memory." />
       <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
         <UiButton variant="link" class="h-auto p-0 text-sm" @click="navigateTo(`/task/${id}/reflect`)">Skip this check</UiButton>
         <UiButton size="lg" :disabled="!s.explainBackDraft.trim()" @click="submit">Submit explanation <ArrowRight /></UiButton>

@@ -135,15 +135,6 @@ function quick(mode: Exclude<TutorMode, "chat">) {
   return send("Explain this notation.", { about: s.value.activeStep, mode });
 }
 
-/** Test aid: the prepared text for whatever the tutor is waiting for. */
-function fillSample() {
-  if (pending.value) request.value = s.value.gate === "reasoning" ? props.content.sampleAnswers.plan : props.content.sampleAnswers.recall;
-  else {
-    const list = props.content.tutor.suggestions.slice(0, 2);
-    request.value = list[s.value.exchanges.filter((e) => e.question).length % list.length]!;
-  }
-  nextTick(() => document.getElementById("tutor-input")?.focus());
-}
 const dot = (o: string) =>
   o === "you" ? "bg-forest" : o === "revised" ? "bg-sun-deep" : o === "prompted" ? "bg-iris" : o === "supplied" ? "bg-coral" : o === "mixed" ? "bg-sun-deep" : "bg-muted-foreground";
 const quickClass = "bg-card hover:bg-foreground/5 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] font-semibold transition-colors disabled:opacity-50";
@@ -226,7 +217,6 @@ const quickClass = "bg-card hover:bg-foreground/5 inline-flex items-center gap-1
     <!-- Composer -->
     <form class="flex-none space-y-2 px-4 pb-4" @submit.prevent="send(request)">
       <p v-if="notice" role="alert" class="bg-warning text-warning-foreground rounded-xl px-3.5 py-2 text-sm font-medium">{{ notice }}</p>
-      <SampleInput label="message to the tutor" @fill="fillSample">
         <UiInputGroup class="bg-card rounded-2xl">
           <UiLabel for="tutor-input" class="sr-only">Message to the tutor</UiLabel>
           <UiInputGroupTextarea
@@ -241,7 +231,6 @@ const quickClass = "bg-card hover:bg-foreground/5 inline-flex items-center gap-1
             <UiInputGroupButton type="submit" variant="default" size="icon-sm" class="rounded-full" aria-label="Send to tutor" :disabled="thinking"><Send /></UiInputGroupButton>
           </UiInputGroupAddon>
         </UiInputGroup>
-      </SampleInput>
       <p class="text-muted-foreground flex items-center gap-1.5 px-1 text-xs font-medium"><Lightbulb class="size-3" /> {{ hintLine }}</p>
       <p class="text-muted-foreground flex items-center gap-1.5 px-1 text-xs font-medium">
         <Lock class="size-3" /> The tutor won't give full answers

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { ArrowRight, Flag, MessageSquareQuote, RotateCcw } from "@lucide/vue";
-import { toast } from "vue-sonner";
 import { conceptChips, contributionEntries, currentGap, hasOpenGap } from "~/domain/session";
 
 definePageMeta({ layout: "session" });
@@ -35,10 +34,12 @@ async function reopen() {
   s.value.phase = "work";
   await navigateTo(`/task/${id.value}/work`);
 }
+const study = useStudy();
+/** Finishing the exercise ends the user study: the end screen shows the data to send. */
 async function finish() {
   app.finishSession(id.value);
-  toast.success("Finished", { description: "Open it from the list to view the reflection or reopen it." });
-  await navigateTo("/");
+  study.end("finished");
+  await navigateTo("/done");
 }
 </script>
 
@@ -96,7 +97,7 @@ async function finish() {
 
     <footer class="mt-14 flex flex-wrap items-center justify-between gap-3 border-t pt-8">
       <UiButton variant="outline" size="lg" @click="reopen">Reopen exercise</UiButton>
-      <UiButton v-if="app.status(id) === 'finished'" size="xl" @click="navigateTo('/')">Back to exercises <ArrowRight /></UiButton>
+      <UiButton v-if="app.status(id) === 'finished'" size="xl" @click="navigateTo('/done')">Finish <ArrowRight /></UiButton>
       <UiButton v-else size="xl" @click="finish">Finish <ArrowRight /></UiButton>
     </footer>
   </div>

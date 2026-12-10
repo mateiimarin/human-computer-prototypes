@@ -69,8 +69,12 @@ header; no timer). They differ in one thing, set in `app/lib/variants.ts`:
 | B | `…/?variant=b` | removed everywhere; Reflect shows only what is still open |
 
 `?variant=` works on any page and is remembered in that browser until another one is opened;
-with none set, the app uses A. The current variant is shown at the bottom of the About dialog
-and in the session menu (⋮).
+with none set, the app uses A. The variant is not shown to participants; it is in the exported data.
+
+The app opens on a user-study welcome screen and ends on a screen where the participant copies or
+downloads their interaction data (JSON) to send to the facilitator. Nothing is stored on a server.
+What is recorded and how each metric is defined: `Prototype 1/app/docs/STUDY_DATA.md`. Set the
+questionnaire link in `GOOGLE_FORM_URL` (`Prototype 1/app/app/lib/study.ts`).
 
 ## Before committing
 
