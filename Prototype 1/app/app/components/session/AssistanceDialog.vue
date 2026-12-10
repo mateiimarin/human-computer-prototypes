@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Check, Lock, Timer } from "@lucide/vue";
-import { MAX_HINTS, PAUSE_SECONDS } from "~/data/exercises";
+import { HINT_COOLDOWN_SECONDS, MAX_HINTS, PAUSE_SECONDS } from "~/data/exercises";
 import { applyPolicy, hintsLabel } from "~/domain/session";
 import { toast } from "vue-sonner";
 
@@ -70,7 +70,7 @@ const consequences = computed(() => {
   return [
     `You can unlock up to ${n} hints, one at a time.`,
     used.value ? `${used.value} already used, so ${Math.max(0, n - used.value)} remain.` : `All ${n} are still available.`,
-    "Each hint still needs two short answers from you first.",
+    `Each hint still needs two short answers from you first, and there's a ${HINT_COOLDOWN_SECONDS}-second wait between hints.`,
   ];
 });
 const C = 2 * Math.PI * 26;
@@ -91,10 +91,8 @@ const C = 2 * Math.PI * 26;
           <UiLabel class="font-semibold">Number of hints</UiLabel>
           <span class="font-display text-2xl font-bold" aria-live="polite">{{ hintsLabel(target) }}</span>
         </div>
-        <UiSlider v-model="value" :min="Math.min(used, MAX_HINTS)" :max="MAX_HINTS" :step="1" label="Number of hints" class="py-2" />
-        <div class="text-muted-foreground flex justify-between text-sm font-semibold" aria-hidden="true">
-          <span v-for="n in MAX_HINTS + 1" :key="n">{{ n - 1 }}</span>
-        </div>
+        <!-- The scale always runs 0 to MAX_HINTS so the numbers line up; hints already used can't be taken back -->
+        <UiSlider v-model="value" :min="0" :lowest="Math.min(used, MAX_HINTS)" :max="MAX_HINTS" :step="1" label="Number of hints" marks class="py-2" />
       </div>
 
       <ul v-if="changed" class="text-muted-foreground space-y-1.5 text-[15px]">
