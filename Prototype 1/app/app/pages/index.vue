@@ -24,19 +24,18 @@ function newParticipant() {
 }
 
 const steps = [
-  { title: "Try it yourself first", text: "Write your solution step by step." },
-  { title: "Ask for help if needed", text: "Chat with the tutor, or type “hint”." },
-  { title: "Review, then finish", text: "Stuck? Use “End the study” in the ⋮ menu." },
-  { title: "Send your data", text: "Copy it from the last screen to whoever invited you, then fill in the Google Form." },
+  { title: "Solve it yourself", text: "Write your answer step by step." },
+  { title: "Ask when you're stuck", text: "Chat with the tutor, or type “hint”." },
+  { title: "Send your data", text: "On the last screen, copy it and fill in the form." },
 ];
 </script>
 
 <template>
   <div>
     <Reveal as="p" :y="6" class="text-xs font-medium tracking-[0.18em] text-neutral-400 uppercase">User study · Attempt First</Reveal>
-    <Reveal as="h1" :delay="0.05" class="mt-5 text-[2.5rem] leading-[1.08] font-semibold text-balance text-neutral-950 sm:text-5xl">Welcome, and thank you for taking part.</Reveal>
+    <Reveal as="h1" :delay="0.05" class="mt-5 text-[2.5rem] leading-[1.08] font-semibold text-balance text-neutral-950 sm:text-5xl">Thanks for taking part.</Reveal>
     <Reveal as="p" :delay="0.1" class="mt-6 text-lg leading-relaxed text-neutral-600">
-      Solve one maths problem with an AI tutor that helps but won't give the answer. About 20 minutes. We're testing the app, not you.
+      You'll solve one short maths problem with an AI tutor. It guides you but won't give the answer. About 20 minutes. We're testing the app, not you.
     </Reveal>
 
     <Reveal :delay="0.16" as="section" aria-labelledby="how" class="mt-14">
@@ -54,7 +53,7 @@ const steps = [
 
     <Reveal :delay="0.22" as="section" aria-labelledby="notes" class="mt-10 space-y-3 text-[15px] leading-relaxed text-neutral-500">
       <h2 id="notes" class="sr-only">Before you start</h2>
-      <p>Please stay in this tab and don't use other AI tools. Your interactions are recorded in this browser only; nothing is uploaded.</p>
+      <p>Stay in this tab and don't use other AI tools. Stuck for good? End the study from the ⋮ menu. Nothing is uploaded.</p>
     </Reveal>
 
     <Reveal :delay="0.28" class="mt-12 flex flex-wrap items-center gap-x-6 gap-y-4">

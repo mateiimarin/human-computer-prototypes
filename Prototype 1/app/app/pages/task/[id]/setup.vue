@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, ArrowRight, Check, ClipboardCheck, Info, Lightbulb, Lock, MessageCircleQuestion, PenLine, Sprout, Waypoints } from "@lucide/vue";
-import type { Component } from "vue";
+import { ArrowLeft, ArrowRight, Check, Info, Lightbulb, Lock, MessageCircleQuestion, Sprout, Waypoints } from "@lucide/vue";
 import type { StartApproach } from "~/data/types";
 import { defaults, MAX_HINTS } from "~/data/exercises";
 import { hintsLabel } from "~/domain/session";
@@ -38,7 +37,6 @@ interface Step {
   eyebrow: string;
   title: string;
   lead: string;
-  icon: Component;
   options?: readonly Choice[];
 }
 
@@ -48,37 +46,33 @@ const steps: readonly Step[] = [
     key: "hints",
     eyebrow: "Hints",
     title: "How many hints do you want?",
-    lead: "A hint is a small nudge towards the next idea. The tutor never hands you the full answer.",
-    icon: Lightbulb,
+    lead: "A hint is a small nudge. The tutor never gives the full answer.",
   },
   {
     key: "starter",
     eyebrow: "Getting started",
-    title: "When you don't know how to start",
-    lead: "Blank pages can be hard. Choose whether the tutor speaks first.",
-    icon: MessageCircleQuestion,
+    title: "Should the tutor speak first?",
+    lead: "Helpful if a blank page is hard to start.",
     options: [
       { value: "offer", label: "Show me a starter question", text: "The tutor opens with one question." },
-      { value: "wait", label: "Wait until I ask", text: "The tutor stays closed until you open it." },
+      { value: "wait", label: "Wait until I ask", text: "The tutor stays quiet until you open it." },
     ],
   },
   {
     key: "start",
     eyebrow: "Your attempt",
     title: "How do you want to begin?",
-    lead: "Either way, every step is written by you.",
-    icon: PenLine,
+    lead: "Either way, you write every step.",
     options: [
-      { value: "blank", label: "A blank page", text: "You write step 1 yourself." },
-      { value: "scaffold", label: "Guided steps", text: "Each step has a short prompt to write against." },
+      { value: "blank", label: "A blank page", text: "You start from scratch." },
+      { value: "scaffold", label: "Guided steps", text: "Each step comes with a short prompt." },
     ],
   },
   {
     key: "plan",
     eyebrow: "Your plan",
-    title: "Here's how the tutor will help",
-    lead: "Check your choices, then start. There are no right or wrong answers.",
-    icon: ClipboardCheck,
+    title: "Your set-up",
+    lead: "Check it, then start. There are no wrong choices.",
   },
 ];
 const questionCount = steps.length - 1;
@@ -110,10 +104,10 @@ watch(step, () => window.scrollTo({ top: 0, behavior: "smooth" }));
 
 const tier = computed(() => {
   const n = answers.hints;
-  if (n === 0) return { name: "Questions only", text: "No hints. The tutor helps only by asking you questions." };
-  if (n <= 2) return { name: "A light touch", text: "Keep hints for the moments you are truly stuck." };
-  if (n === 3) return { name: "Balanced", text: "Enough to get unstuck a few times without leaning on it." };
-  return { name: "Extra support", text: "More room for help. Hints still come one at a time." };
+  if (n === 0) return { name: "Questions only", text: "The tutor only asks you questions." };
+  if (n <= 2) return { name: "A light touch", text: "For when you're truly stuck." };
+  if (n === 3) return { name: "Balanced", text: "Enough to get unstuck a few times." };
+  return { name: "Extra support", text: "More room for help, still one at a time." };
 });
 
 // Before the first start this follows the choices live; afterwards it shows what was applied.
@@ -127,28 +121,28 @@ const plan = computed(() => {
       icon: Lightbulb,
       tone: "bg-cream text-[#7a4b00]",
       title: hints === 0 ? "No hints" : `Up to ${hintsLabel(hints)}`,
-      text: hints === 0 ? "The tutor only asks questions." : "You get one hint at a time. Before each hint you answer two short questions. The tutor can also ask you questions.",
+      text: hints === 0 ? "The tutor only asks questions." : "One at a time. To unlock the next, answer two short questions.",
       edit: 0,
     },
     {
       icon: MessageCircleQuestion,
       tone: "bg-guidance text-guidance-foreground",
       title: starter ? "A starter question" : "The tutor waits",
-      text: starter ? "If you begin on a blank page, the tutor opens with one question." : "The tutor stays closed until you open it.",
+      text: starter ? "The tutor opens with one question." : "The tutor stays quiet until you open it.",
       edit: 1,
     },
     {
       icon: Sprout,
       tone: "bg-student text-student-foreground",
       title: scaffold ? "Guided steps" : "A blank page",
-      text: scaffold ? "Each step has a short prompt to write against." : "You write step 1 yourself.",
+      text: scaffold ? "Each step comes with a short prompt." : "You start from scratch.",
       edit: 2,
     },
     {
       icon: Lock,
       tone: "bg-foreground text-background",
       title: "No full answers",
-      text: "The tutor never gives the full solution, whatever you choose. You can change the number of hints later; asking for more takes a 20-second wait.",
+      text: "Whatever you choose. You can add hints later after a 20-second wait.",
       edit: null,
     },
   ];
@@ -182,9 +176,7 @@ function begin() {
   <div v-if="s.started" class="mx-auto w-full max-w-[760px] px-5 pt-8 pb-24 sm:pt-14">
     <!-- After the first start: the applied plan, on one page -->
     <header class="space-y-3">
-      <Reveal as="p" :y="8" class="text-muted-foreground text-sm font-semibold">{{ task.title }}</Reveal>
       <Reveal as="h1" :delay="0.04" class="font-display text-[2.2rem] leading-[1.05] font-bold text-balance sm:text-5xl">Help settings</Reveal>
-      <Reveal as="p" :delay="0.08" class="text-muted-foreground text-lg">These apply to this exercise only.</Reveal>
     </header>
     <ul class="mt-9 grid gap-3 sm:grid-cols-2" aria-label="Your plan">
       <Reveal v-for="(line, i) in plan" :key="line.title" as="li" :index="i" :delay="0.12" class="plan-card">
@@ -203,12 +195,9 @@ function begin() {
 
   <div v-else class="mx-auto flex min-h-[calc(100dvh-72px)] w-full max-w-[760px] flex-col px-5 pt-6 sm:pt-10">
     <!-- Before the first start: one page per question -->
-    <header class="space-y-5">
-      <div class="flex items-end justify-between gap-4">
-        <div>
-          <p class="text-muted-foreground text-sm font-semibold">{{ task.title }}</p>
-          <h1 class="font-display mt-1 text-2xl leading-tight font-bold sm:text-[1.7rem]">How the tutor helps</h1>
-        </div>
+    <header class="space-y-2">
+      <div class="flex items-center justify-between gap-4">
+        <h1 class="text-muted-foreground text-sm font-semibold">Set up the tutor</h1>
         <p class="text-muted-foreground shrink-0 text-sm font-semibold tabular-nums" aria-live="polite">
           {{ isPlan ? "Ready to start" : `Question ${step + 1} of ${questionCount}` }}
         </p>
@@ -237,14 +226,10 @@ function begin() {
     <div class="relative flex-1 pt-8 sm:pt-12">
       <Transition :name="dir > 0 ? 'q-next' : 'q-prev'" mode="out-in" @after-enter="onEntered">
         <section :key="current.key" :aria-labelledby="`q-${current.key}`" class="pb-10">
-          <div class="flex items-center gap-2.5">
-            <span class="bg-card grid size-9 place-items-center rounded-xl shadow-sm"><component :is="current.icon" class="size-[18px]" /></span>
-            <span class="text-muted-foreground text-sm font-semibold tracking-wide uppercase">{{ current.eyebrow }}</span>
-          </div>
-          <h2 :id="`q-${current.key}`" ref="heading" tabindex="-1" class="font-display mt-4 text-[2.1rem] leading-[1.05] font-bold text-balance outline-none sm:text-5xl">
+          <h2 :id="`q-${current.key}`" ref="heading" tabindex="-1" class="font-display text-[2.1rem] leading-[1.05] font-bold text-balance outline-none sm:text-5xl">
             {{ current.title }}
           </h2>
-          <p class="text-muted-foreground mt-3 max-w-[56ch] text-lg leading-relaxed">{{ current.lead }}</p>
+          <p class="text-muted-foreground mt-3 max-w-[56ch] text-lg leading-snug">{{ current.lead }}</p>
 
           <!-- 1. Hints -->
           <div v-if="current.key === 'hints'" class="mt-9">
@@ -337,7 +322,7 @@ function begin() {
                 <Info />
                 <UiAlertTitle class="font-display text-lg font-bold">Guided steps need hints</UiAlertTitle>
                 <UiAlertDescription class="text-guidance-foreground/90">
-                  <p>You chose no hints, but guided steps use them. Change one of the two:</p>
+                  <p>You chose no hints. Change one of the two:</p>
                   <div class="mt-4 flex flex-wrap gap-2">
                     <UiButton type="button" size="sm" variant="dark" @click="fixWithStarter">Use a blank page instead</UiButton>
                     <UiButton type="button" size="sm" variant="outline" @click="answers.hints = defaults.budget">Allow {{ defaults.budget }} hints</UiButton>

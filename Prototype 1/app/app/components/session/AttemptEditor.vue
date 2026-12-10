@@ -19,15 +19,15 @@ const filled = computed(() => s.value.blocks.map((b) => !!b.trim()));
 /** One line under the title: what to do, or where the last review left things. */
 const status = computed(() => {
   const v = review.value?.version;
-  if (!v) return { gap: false, text: "Write your answer step by step. Put maths between $ signs." };
+  if (!v) return { gap: false, text: "Write each step. Put maths between $ signs." };
   if (open.value)
     return {
       gap: true,
       text: stale.value
-        ? `Revising after review ${v}. Review again when you're ready.`
-        : `Review ${v} found a problem in step ${gapStep.value + 1}. Fix it, then review again.`,
+        ? `Revising after review ${v}. Review again when ready.`
+        : `Review ${v} flagged step ${gapStep.value + 1}. Fix it, then review again.`,
     };
-  return { gap: false, text: stale.value ? `Changed since review ${v}. Review again to check the changes.` : `Review ${v} found no issues.` };
+  return { gap: false, text: stale.value ? `Changed since review ${v}. Review again to check.` : `Review ${v} found no issues.` };
 });
 
 function focusStep(i: number) {
@@ -51,7 +51,7 @@ const hasMath = (b: string | undefined) => !!b && /\$[^$\n]+\$/.test(b);
   <section aria-labelledby="attempt-title">
     <header class="flex flex-wrap items-start justify-between gap-3">
       <div class="space-y-1">
-        <p class="text-muted-foreground text-sm font-semibold">Attempt {{ attempt }}</p>
+        <p v-if="attempt > 1" class="text-muted-foreground text-sm font-semibold">Attempt {{ attempt }}</p>
         <h1 id="attempt-title" class="font-display text-[2rem] leading-tight font-bold sm:text-4xl">Your attempt</h1>
       </div>
       <!-- Independent of the set-up choice, so a scaffold that turns out unhelpful can be turned off mid-attempt (peer testing) -->
@@ -116,7 +116,7 @@ const hasMath = (b: string | undefined) => !!b && /\$[^$\n]+\$/.test(b);
         <ChevronDown class="text-muted-foreground size-4 transition-transform group-data-[state=open]:rotate-180" />
       </UiCollapsibleTrigger>
       <UiCollapsibleContent class="px-5 pb-5">
-        <UiTextarea v-model="s.notes" class="bg-card min-h-[90px] text-[15px]" placeholder="Jot anything down for yourself. It isn't part of your attempt or review." aria-label="Notes, not reviewed" />
+        <UiTextarea v-model="s.notes" class="bg-card min-h-[90px] text-[15px]" placeholder="Just for you." aria-label="Notes, not reviewed" />
       </UiCollapsibleContent>
     </UiCollapsible>
   </section>

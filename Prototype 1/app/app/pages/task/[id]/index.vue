@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowRight, ChevronLeft, RotateCcw } from "@lucide/vue";
+import { ArrowRight, RotateCcw } from "@lucide/vue";
 import { phasePath } from "~/lib/journey";
 
 const app = useApp();
@@ -17,10 +17,6 @@ function reopen() {
 
 <template>
   <div class="space-y-9">
-    <NuxtLink to="/" class="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-sm font-semibold">
-      <ChevronLeft class="size-4" /> Study overview
-    </NuxtLink>
-
     <header class="space-y-2">
       <Reveal as="p" :y="8" class="text-muted-foreground text-sm font-semibold">{{ task.course }} · {{ task.topic }}</Reveal>
       <Reveal as="h1" :delay="0.05" class="font-display text-4xl leading-[1.05] font-bold text-balance sm:text-5xl">{{ task.title }}</Reveal>

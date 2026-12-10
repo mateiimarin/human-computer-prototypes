@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { AlertTriangle, ArrowLeft, ArrowRight, Check, CornerDownRight, Flag, Lightbulb, Loader2, PencilLine, Repeat2, RotateCcw } from "@lucide/vue";
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, CornerDownRight, Flag, Lightbulb, Loader2, PencilLine, RotateCcw } from "@lucide/vue";
 import type { Confidence } from "~/data/types";
 import { discardFailedReview, explainIssue, failReview, hasOpenGap, isStale, latestReview, markRevised, reviewGap, reviewSupported } from "~/domain/session";
 
@@ -98,7 +98,6 @@ async function toReflection() {
           <span class="bg-primary relative grid size-24 place-items-center rounded-[2rem] shadow-glow"><PencilLine class="size-10" /></span>
         </div>
         <h1 class="font-display mt-8 text-center text-4xl leading-tight font-bold">Reviewing attempt {{ r.version }}</h1>
-        <p class="text-muted-foreground mt-2 text-center">Checking each step you wrote.</p>
         <UiTrace class="mx-auto mt-10 max-w-xs gap-4">
           <div v-for="(label, i) in stageLabels" :key="label" class="flex">
             <UiTraceLine :status="i === stage ? 'running' : i > stage ? 'pending' : undefined" class="text-base">
@@ -128,15 +127,15 @@ async function toReflection() {
       <!-- RESULT: the same sheet as the workspace, read-only, with the feedback written against each step -->
       <Motion v-else key="result" :initial="{ opacity: 0, y: 20 }" :animate="{ opacity: 1, y: 0 }" :transition="{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }">
         <header class="mb-7 space-y-2">
-          <p class="text-muted-foreground text-sm font-semibold">{{ task.title }} · Review of attempt {{ r.version }}</p>
+          <p class="text-muted-foreground text-sm font-semibold">Review of attempt {{ r.version }}</p>
           <h1 class="font-display text-[2.3rem] leading-[1.03] font-bold text-balance sm:text-5xl">
             {{ open ? (r.outcome === "repeat" ? "The same step still has a problem" : "One step needs another look") : "No issues found" }}
           </h1>
           <p class="text-muted-foreground max-w-xl text-[17px] leading-relaxed">
-            {{ open ? "Feedback on the steps you wrote. It is not a grade." : "No issues found in the steps you submitted. This is not a grade." }}
+            Feedback, not a grade.
           </p>
           <p v-if="stale" role="status" class="text-warning-foreground border-warning-foreground/50 flex items-start gap-2 border-l-4 py-1 pl-3 text-[15px] font-medium">
-            You changed your attempt after this review. Review again to check the changes.
+            You changed your attempt since this review. Review again to check it.
           </p>
         </header>
 
@@ -172,11 +171,6 @@ async function toReflection() {
               <article v-else aria-labelledby="gap-title" class="bg-card border-border shadow-small mt-5 overflow-hidden rounded-[var(--corner-card)] border">
                 <div class="space-y-5 p-4 sm:p-7">
                   <div class="space-y-2.5">
-                    <p class="bg-warning text-warning-foreground inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold">
-                      <Repeat2 v-if="r.outcome === 'repeat'" class="size-3.5" />
-                      <Flag v-else class="size-3.5" />
-                      {{ r.outcome === "repeat" ? "Same issue as last time" : "Needs another look" }}
-                    </p>
                     <h3 id="gap-title" class="font-display text-[1.375rem] leading-snug font-bold text-balance sm:text-2xl"><RichText :text="gap.title" /></h3>
                     <p class="text-muted-foreground max-w-[62ch] text-[16px] leading-relaxed"><RichText :text="gap.detail" /></p>
                     <p v-if="r.outcome === 'repeat'" class="text-muted-foreground max-w-[62ch] text-[15px] leading-relaxed">{{ content.repeatNote }}</p>
@@ -209,9 +203,9 @@ async function toReflection() {
                   <template v-else>
                     <div class="space-y-1">
                       <UiLabel for="explanation" class="font-display text-lg font-bold">Why does this step fail?</UiLabel>
-                      <p id="explain-help" class="text-muted-foreground text-sm leading-relaxed">Explain the problem in your own words first. Then you fix the step yourself; the tutor won't write the fix.</p>
+                      <p id="explain-help" class="text-muted-foreground text-sm leading-relaxed">In your own words. Then you'll fix the step yourself.</p>
                     </div>
-                      <UiTextarea id="explanation" v-model="s.explainDraft" class="border-foreground/10 min-h-[110px] text-[16px]" placeholder="Write it in your own words. It isn't marked." aria-describedby="explain-help" />
+                      <UiTextarea id="explanation" v-model="s.explainDraft" class="border-foreground/10 min-h-[110px] text-[16px]" placeholder="It isn't marked." aria-describedby="explain-help" />
                     <div class="flex flex-wrap items-center gap-x-3 gap-y-2 pt-1">
                       <span id="confidence-label" class="text-muted-foreground text-sm font-medium">How sure are you?</span>
                       <div class="flex gap-1.5" role="radiogroup" aria-labelledby="confidence-label">
@@ -230,9 +224,6 @@ async function toReflection() {
                       </div>
                     </div>
                   </template>
-                  <div class="pt-1">
-                    <button type="button" class="text-muted-foreground hover:text-foreground text-sm underline-offset-4 hover:underline" @click="finishOpen = true">Skip: finish with this issue open</button>
-                  </div>
                 </div>
               </article>
               </div>
@@ -243,11 +234,11 @@ async function toReflection() {
         <!-- Same bar as the workspace: back on the left, the next step on the right -->
         <div class="bg-background/85 sticky bottom-0 z-20 -mx-5 mt-6 border-t px-5 py-3 backdrop-blur-xl sm:-mx-6 sm:px-6">
           <div class="flex items-center justify-between gap-3">
-            <UiButton variant="outline" size="lg" class="max-sm:h-11 max-sm:px-4 max-sm:has-[>svg]:px-4" @click="navigateTo(`/task/${id}/work`)"><ArrowLeft /> Back<span class="max-sm:sr-only">&nbsp;to my attempt</span></UiButton>
-            <div v-if="open" class="flex items-center gap-3">
-              <p v-if="!canRevise" class="text-muted-foreground hidden text-sm sm:block">Write an explanation above first.</p>
+            <UiButton variant="outline" size="lg" class="max-sm:size-11 max-sm:px-0 max-sm:has-[>svg]:px-0" aria-label="Back to my attempt" @click="navigateTo(`/task/${id}/work`)"><ArrowLeft /> <span class="max-sm:hidden">Back</span></UiButton>
+            <div v-if="open" class="flex items-center gap-1.5 sm:gap-3">
+              <p v-if="!canRevise" class="text-muted-foreground hidden text-sm lg:block">Explain the issue first</p>
               <!-- One-click skip to reflection, promoted from the text link in the gap card so it isn't buried (peer testing: forced through every step) -->
-              <UiButton variant="ghost" size="lg" class="max-sm:h-11 max-sm:px-3" @click="finishOpen = true">Finish with gaps</UiButton>
+              <UiButton variant="ghost" size="lg" class="max-sm:h-11 max-sm:px-3" @click="finishOpen = true">Finish anyway</UiButton>
               <UiButton size="lg" class="max-sm:h-11 max-sm:px-4 max-sm:has-[>svg]:px-4" :disabled="!canRevise" @click="revise">Revise step {{ gapStep + 1 }} <ArrowRight /></UiButton>
             </div>
             <UiButton v-else size="lg" class="max-sm:h-11 max-sm:px-4 max-sm:has-[>svg]:px-4" @click="toReflection">Continue to reflection <ArrowRight /></UiButton>
@@ -260,7 +251,7 @@ async function toReflection() {
       <UiAlertDialogContent>
         <UiAlertDialogHeader>
           <UiAlertDialogTitle>Finish with this issue open?</UiAlertDialogTitle>
-          <UiAlertDialogDescription>It will be listed in your reflection as still open. You can reopen the exercise later.</UiAlertDialogDescription>
+          <UiAlertDialogDescription>It will show as open in your reflection.</UiAlertDialogDescription>
         </UiAlertDialogHeader>
         <UiAlertDialogFooter>
           <UiAlertDialogCancel>Keep working</UiAlertDialogCancel>

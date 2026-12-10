@@ -46,10 +46,9 @@ async function finish() {
 <template>
   <div v-if="s && content" class="mx-auto w-full max-w-[820px] px-5 pt-6 pb-24 sm:px-6 sm:pt-10">
     <header class="mb-12 space-y-2">
-      <Reveal as="p" :y="8" class="text-muted-foreground text-sm font-semibold">{{ task.title }}</Reveal>
       <template v-if="variant.whoThoughtIt">
         <Reveal as="h1" :delay="0.05" class="font-display text-[2.3rem] leading-[1.02] font-bold text-balance sm:text-5xl">Who thought it?</Reveal>
-        <Reveal as="p" :delay="0.1" class="text-muted-foreground text-lg">Each step, hint and tutor question from this exercise, and who it came from.</Reveal>
+        <Reveal as="p" :delay="0.1" class="text-muted-foreground text-lg">Every step, hint and tutor question, and where it came from.</Reveal>
       </template>
       <template v-else>
         <Reveal as="h1" :delay="0.05" class="font-display text-[2.3rem] leading-[1.02] font-bold text-balance sm:text-5xl">Reflect</Reveal>
@@ -83,7 +82,7 @@ async function finish() {
     <!-- Concepts: reuses each step's own label, so nothing is invented beyond what the exercise already names -->
     <section aria-labelledby="concepts" class="mt-12 border-t pt-8">
       <h2 id="concepts" class="font-display mb-1 text-2xl font-bold">Concepts</h2>
-      <p class="text-muted-foreground mb-5 max-w-xl text-[15px] leading-relaxed">Whether each step was shown without help. This doesn't measure what you understand.</p>
+      <p class="text-muted-foreground mb-5 max-w-xl text-[15px] leading-relaxed">Which steps you showed without help.</p>
       <ul class="space-y-2.5">
         <li v-for="c in concepts" :key="c.label" class="flex items-center gap-2.5 text-[15px] font-medium">
           <span class="size-2.5 rounded-full" :class="conceptStyle[c.status].dot" aria-hidden="true" />
@@ -96,7 +95,7 @@ async function finish() {
     </section>
 
     <footer class="mt-14 flex flex-wrap items-center justify-between gap-3 border-t pt-8">
-      <UiButton variant="outline" size="lg" @click="reopen">Reopen exercise</UiButton>
+      <UiButton variant="ghost" size="lg" @click="reopen"><RotateCcw /> Reopen exercise</UiButton>
       <UiButton v-if="app.status(id) === 'finished'" size="xl" @click="navigateTo('/done')">Finish <ArrowRight /></UiButton>
       <UiButton v-else size="xl" @click="finish">Finish <ArrowRight /></UiButton>
     </footer>

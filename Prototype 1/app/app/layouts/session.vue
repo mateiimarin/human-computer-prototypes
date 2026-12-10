@@ -49,7 +49,6 @@ function endStudy() {
           <UiTooltipContent>Leave. Your work is kept.</UiTooltipContent>
         </UiTooltip>
         <div class="hidden min-w-0 lg:block">
-          <p class="text-muted-foreground truncate text-xs font-semibold">{{ task?.course }}</p>
           <p class="font-display truncate text-[15px] leading-tight font-bold">{{ task?.title }}</p>
         </div>
 
@@ -91,7 +90,7 @@ function endStudy() {
                   {{ share }}% done by me
                 </p>
               </UiTooltipTrigger>
-              <UiTooltipContent class="max-w-64">The share of steps, answers and explanations you wrote, out of everything in this exercise, including hints and tutor questions. It doesn't measure understanding.</UiTooltipContent>
+              <UiTooltipContent class="max-w-64">How much of this exercise you wrote yourself, counting hints and tutor questions. Not a measure of understanding.</UiTooltipContent>
             </UiTooltip>
           </Transition>
           <Transition enter-active-class="transition duration-500 ease-out" enter-from-class="translate-y-1 opacity-0">
@@ -126,7 +125,7 @@ function endStudy() {
       <UiAlertDialogContent>
         <UiAlertDialogHeader>
           <UiAlertDialogTitle>End the study now?</UiAlertDialogTitle>
-          <UiAlertDialogDescription>You won't be able to return to the exercise. That's fine if you're stuck or out of time: what you did so far is still useful.</UiAlertDialogDescription>
+          <UiAlertDialogDescription>You can't come back to the exercise. That's fine if you're stuck or out of time.</UiAlertDialogDescription>
         </UiAlertDialogHeader>
         <UiAlertDialogFooter>
           <UiAlertDialogCancel>Keep working</UiAlertDialogCancel>

@@ -33,7 +33,7 @@ test.beforeEach(async ({ page }) => {
 /** Opens the welcome screen and starts the study. */
 async function openApp(page: Page) {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Welcome, and thank you for taking part.");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Thanks for taking part.");
   await page.getByRole("button", { name: /Start the study/ }).click();
   await page.waitForURL("**/task/*");
 }
@@ -125,7 +125,7 @@ test("set-up asks one question per page, then shows a plan that follows the choi
   await page.getByRole("slider").press("Home");
   await expect(page.getByText("Questions only.")).toBeVisible();
   await next.click();
-  await expect(page.getByRole("heading", { name: "When you don't know how to start" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Should the tutor speak first?" })).toBeVisible();
   await next.click();
   await expect(page.getByRole("heading", { name: "How do you want to begin?" })).toBeVisible();
   // Guided steps without hints is a conflict that has to be resolved, not silently changed
@@ -281,7 +281,7 @@ test("an attribution label can be corrected from the reflection", async ({ page 
   await setup(page);
   await fillAttempt(page);
   await page.getByRole("button", { name: /Review my attempt/ }).click();
-  await page.getByRole("button", { name: /finish with this issue open/i }).click({ timeout: 15000 });
+  await page.getByRole("button", { name: "Finish anyway" }).click({ timeout: 15000 });
   await page.getByRole("alertdialog").getByRole("button", { name: "Continue to reflection" }).click();
   await page.getByRole("button", { name: "Not quite right?" }).first().click({ force: true });
   await page.getByRole("menuitem", { name: /A mix of mine/ }).click();
