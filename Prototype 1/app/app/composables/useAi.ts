@@ -1,4 +1,4 @@
-import type { Session } from "~/data/types";
+import type { ExplainBackFeedback, Session } from "~/data/types";
 import type { TaskContent } from "~/data/types";
 import { applyAiReview, failReview, type AiReview } from "~/domain/session";
 
@@ -35,6 +35,9 @@ export function useAi() {
       post<TutorAnswer>("/api/ai/tutor", { taskId: s.taskId, mode, message, about, blocks: s.blocks, history: past }),
     hint: (s: Session, n: number, past = history(s)) =>
       post<{ text: string }>("/api/ai/hint", { taskId: s.taskId, n, blocks: s.blocks, history: past }),
+    /** Feedback on the "Explain it back" explanation, judged against the exercise and the final attempt. */
+    explainBack: (s: Session, explanation: string) =>
+      post<ExplainBackFeedback>("/api/ai/explain-back", { taskId: s.taskId, explanation, blocks: s.blocks }),
     /** Reviews attempt `version` in the background; the review screen waits for it to stop being pending. */
     reviewAttempt(s: Session, content: TaskContent, version: number) {
       const r = s.reviews.find((x) => x.version === version);

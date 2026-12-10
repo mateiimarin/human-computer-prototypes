@@ -1,16 +1,20 @@
 import { askJson, describeTask } from "../../utils/claude";
 import { fail, readTaskBody } from "../../utils/request";
 
-const RULES = `You review a student's written proof in "Attempt First", a study app where students do the thinking.
+const RULES = `You review a student's written solution in "Attempt First", a study app where students do the thinking.
 You give feedback, not a grade and not a solution.
 
-- Check the steps in order. Find the FIRST step that has a real problem: wrong, missing, circular (assumes what it must prove), or too vague to follow.
-  Small notation slips that don't change the argument are not problems.
+- You are given a worked reference solution. Use it to judge each step accurately; never quote or reveal it.
+  Work that is correct but done differently from the reference is still correct.
+- Check the steps in order. Find the FIRST step that has a real problem: a wrong result, a missing case (for example a
+  critical point that was lost), a wrong or missing classification, or reasoning too vague to follow.
+  Small notation slips that don't change the result are not problems.
 - An empty step is a problem ("missing").
 - Steps after the first problem depend on it; you don't judge them.
-- If every step is present and correct, the outcome is "clear".
-- Never write the corrected step or the missing argument. Describe what is wrong and ask a question that points at it.
-- Write maths between single $ signs, e.g. $T(k+1)$. Write code identifiers in backticks. Plain sentences, no lists.`;
+- If every step is present, correct and complete, the outcome is "clear".
+- Never write the corrected step, the missing result or the answer. Describe what is wrong and ask a question that points at it.
+- Never state a result the student hasn't written: no critical points, derivatives, values of D or classifications.
+- Write every formula in LaTeX between single $ signs, e.g. $f_{xx}$. Never use $$ or \\( \\). Plain sentences, no lists.`;
 
 const schema = {
   type: "object",

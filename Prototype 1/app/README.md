@@ -41,10 +41,18 @@ A short "About this prototype" dialog opens on every page load (limits of the pr
 
 ### Exercises
 
-- Discrete Mathematics: **A recurrence proof**, **Divisibility by 3**
-- Algorithms: **Why `find_max` is correct**, **The invariant of insertion sort**
+For the Milestone 4 user study each variant has exactly one exercise, of the same kind and difficulty: find all critical
+points of a function of two variables and classify each one with the second derivative test.
 
-Each has full content (statement, steps, hints, tutor replies, sample attempts, feedback).
+| Variant | Exercise id | Function | Answer |
+| --- | --- | --- | --- |
+| A | `saddle-a` | $f(x,y)=x^3+y^3-3xy$ | saddle at $(0,0)$, local minimum at $(1,1)$ |
+| B | `saddle-b` | $f(x,y)=x^3-12xy+8y^3$ | saddle at $(0,0)$, local minimum at $(2,1)$ |
+
+Opening the other variant's exercise leads to this variant's one. The statement, the three-step breakdown (critical points,
+second derivatives, classification) and the reference hints are hard-coded in `app/data/content/`. The worked solutions in
+`server/utils/solutions.ts` are server-only: the AI uses them to judge the student's work and never shows them. The tutor
+chat, the hints, the review and the "Explain it back" feedback are all written by the AI.
 
 ### Choosing the review outcome
 
