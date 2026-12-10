@@ -2,7 +2,7 @@
 import { ArrowLeft, ArrowRight, Check, ClipboardCheck, Info, Lightbulb, Lock, MessageCircleQuestion, PenLine, Sprout, Waypoints } from "@lucide/vue";
 import type { Component } from "vue";
 import type { StartApproach } from "~/data/types";
-import { defaults, HINT_COOLDOWN_SECONDS, MAX_HINTS } from "~/data/exercises";
+import { defaults, MAX_HINTS } from "~/data/exercises";
 import { hintsLabel } from "~/domain/session";
 import { phasePath } from "~/lib/journey";
 
@@ -127,7 +127,7 @@ const plan = computed(() => {
       icon: Lightbulb,
       tone: "bg-cream text-[#7a4b00]",
       title: hints === 0 ? "No hints" : `Up to ${hintsLabel(hints)}`,
-      text: hints === 0 ? "The tutor only asks questions." : `You get one hint at a time. Before each hint you answer two short questions, and there's a ${HINT_COOLDOWN_SECONDS}-second wait between hints. The tutor can also ask you questions.`,
+      text: hints === 0 ? "The tutor only asks questions." : "You get one hint at a time. Before each hint you answer two short questions. The tutor can also ask you questions.",
       edit: 0,
     },
     {
@@ -148,7 +148,7 @@ const plan = computed(() => {
       icon: Lock,
       tone: "bg-foreground text-background",
       title: "No full answers",
-      text: "The tutor never gives the full solution, whatever you choose. You can change the number of hints later.",
+      text: "The tutor never gives the full solution, whatever you choose. You can change the number of hints later; asking for more takes a 20-second wait.",
       edit: null,
     },
   ];

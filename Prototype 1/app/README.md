@@ -43,16 +43,17 @@ The app opens on the study's **welcome** screen (`/`) and ends on the **end** sc
 
 ### Exercises
 
-For the Milestone 4 user study each variant has exactly one exercise, of the same kind and difficulty: find all critical
-points of a function of two variables and classify each one with the second derivative test.
+For the Milestone 4 user study each variant has exactly one exercise, of the same kind and difficulty and short on
+purpose (a few minutes): differentiate a quadratic, find where the derivative is zero and say what the minimum is.
+(The ids `saddle-a` and `saddle-b` are kept from the earlier two-variable problems.)
 
 | Variant | Exercise id | Function | Answer |
 | --- | --- | --- | --- |
-| A | `saddle-a` | $f(x,y)=x^3+y^3-3xy$ | saddle at $(0,0)$, local minimum at $(1,1)$ |
-| B | `saddle-b` | $f(x,y)=x^3-12xy+8y^3$ | saddle at $(0,0)$, local minimum at $(2,1)$ |
+| A | `saddle-a` | $f(x)=x^2-6x+5$ | minimum at $x=3$, value $-4$ |
+| B | `saddle-b` | $f(x)=x^2-4x+1$ | minimum at $x=2$, value $-3$ |
 
-Opening the other variant's exercise leads to this variant's one. The statement, the three-step breakdown (critical points,
-second derivatives, classification) and the reference hints are hard-coded in `app/data/content/`. The worked solutions in
+Opening the other variant's exercise leads to this variant's one. The statement, the three-step breakdown (derivative,
+critical point, minimum or maximum) and the reference hints are hard-coded in `app/data/content/`. The worked solutions in
 `server/utils/solutions.ts` are server-only: the AI uses them to judge the student's work and never shows them. The tutor
 chat, the hints, the review and the "Explain it back" feedback are all written by the AI.
 

@@ -13,7 +13,6 @@ import {
   askForHint,
   canRequestHint,
   hasPendingQuestion,
-  hintCooldownLeft,
   applyPolicy,
   conceptStatus,
   contributionEntries,
@@ -64,49 +63,8 @@ describe("hints in the chat", () => {
     expect(s.chat.at(-1)!.text).toBe(content.gateQuestion);
     expect(answerQuestion(s, content, "It assumes k")).toBe(true);
     expect(hasPendingQuestion(s)).toBe(false);
-    askForHint(s, content, Date.now() + 20_000);
+    askForHint(s, content);
     expect(s.revealedHints).toEqual([0, 1]);
-  });
-
-  it("makes the student wait 20 seconds after a hint before the next one", () => {
-    const s = createSession("t1");
-    s.blocks[0] = "For n = 1, T(1) = 1.";
-    const t0 = Date.parse("2026-12-10T12:00:00Z");
-    expect(hintCooldownLeft(s, t0)).toBe(0); // the first hint has no wait
-    askForHint(s, content, t0);
-    expect(s.revealedHints).toEqual([0]);
-    expect(s.lastHintAt).toBe(new Date(t0).toISOString());
-    answerQuestion(s, content, "Check n = 1", t0 + 1_000);
-    answerQuestion(s, content, "It assumes k", t0 + 2_000);
-    expect(s.chat.at(-1)!.text).toMatch(/once the countdown/);
-
-    // 12.5 s in: refused, says how long is left, and nothing is used up or locked again
-    askForHint(s, content, t0 + 12_500);
-    expect(s.revealedHints).toEqual([0]);
-    expect(s.chat.at(-1)).toMatchObject({ kind: "wait", text: expect.stringMatching(/Hint 2 will be ready in 8 seconds/) });
-    expect(hintCooldownLeft(s, t0 + 12_500)).toBe(7_500);
-    expect(hasPendingQuestion(s)).toBe(false);
-
-    askForHint(s, content, t0 + 19_999);
-    expect(s.revealedHints).toEqual([0]);
-    expect(s.chat.at(-1)!.text).toMatch(/in 1 second\./);
-
-    askForHint(s, content, t0 + 20_000);
-    expect(s.revealedHints).toEqual([0, 1]);
-    expect(s.lastHintAt).toBe(new Date(t0 + 20_000).toISOString());
-  });
-
-  it("starts the wait only once a hint is actually shown, and never locks on a bad clock", () => {
-    const s = createSession("t1");
-    s.blocks[0] = "For n = 1, T(1) = 1.";
-    const t0 = Date.parse("2026-12-10T12:00:00Z");
-    expect(requestHint(s, content, t0)).toBe(1); // asked, but the AI hasn't answered: no wait yet
-    expect(s.lastHintAt).toBeNull();
-    deliverHint(s, content, 1, "Look at what your hypothesis assumes.", t0 + 3_000);
-    expect(hintCooldownLeft(s, t0 + 3_000)).toBe(20_000);
-    expect(hintCooldownLeft(s, t0)).toBe(0); // clock went backwards
-    s.lastHintAt = "not a date";
-    expect(hintCooldownLeft(s, t0)).toBe(0);
   });
 
   it("explains that hints are off or used up instead of giving one", () => {
@@ -249,7 +207,7 @@ describe("fixtures", () => {
 describe("help is tied to the attempt", () => {
   it("sends the student back to the step they chose, else the one the script names", () => {
     expect(tutorReply(content, "I'm lost", 0, 2).step).toBe(2);
-    expect(tutorReply(content, "Is my classification right?", 0).step).toBe(2);
+    expect(tutorReply(content, "Is my minimum right?", 0).step).toBe(2);
     expect(tutorReply(content, "just give me the answer", 0, 1)).toMatchObject({ locked: true, step: 1 });
   });
 

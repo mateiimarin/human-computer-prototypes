@@ -56,9 +56,9 @@ async function askForHint(page: Page) {
 
 async function fillAttempt(page: Page) {
   const steps = [
-    "$f_x=3x^2-3y=0$ and $f_y=3y^2-3x=0$ give $(0,0)$ and $(1,1)$.",
-    "$f_{xx}=6x$, $f_{yy}=6y$, $f_{xy}=-3$.",
-    "$D(0,0)=-9<0$: saddle. $D(1,1)=27>0$ with $f_{xx}>0$: local minimum.",
+    "$f'(x)=2x-6$.",
+    "$2x-6=0$ gives $x=3$.",
+    "$f''=2>0$, a minimum. $f(3)=-4$.",
   ];
   for (const [i, text] of steps.entries()) await page.locator(`#attempt-${i}`).fill(text);
 }
@@ -197,12 +197,10 @@ test("empty review explains what is needed", async ({ page }) => {
 });
 
 test("hints come from the chat, one question unlocks the next, answers stay locked", async ({ page }) => {
-  await page.clock.install();
-  await page.clock.resume(); // time runs normally, and the 20-second wait between hints is skipped with the clock below
   await openApp(page);
   await setup(page);
   await expect(page.getByText("3 of 3 hints left").first()).toBeVisible();
-  await page.locator("#attempt-0").fill("$f_x=3x^2-3y=0$.");
+  await page.locator("#attempt-0").fill("$f(x)=x^2-6x+5$, so $f'(x)=2x-6$.");
   await askForHint(page);
   await expect(page.getByText("2 of 3 hints left").first()).toBeVisible();
   await expect(page.getByText("To unlock hint 2: What will you try with this hint?")).toBeVisible();
@@ -215,21 +213,13 @@ test("hints come from the chat, one question unlocks the next, answers stay lock
 
   // The two answers are typed into the same chat bar
   await expect(page.getByRole("button", { name: "Send to tutor" })).toBeEnabled();
-  await page.locator("#tutor-input").fill("Try the first derivatives.");
+  await page.locator("#tutor-input").fill("Differentiate it.");
   await page.keyboard.press("Enter");
   await expect(page.getByText(/Without looking back/)).toBeVisible();
-  await page.locator("#tutor-input").fill("Both partial derivatives are zero.");
+  await page.locator("#tutor-input").fill("The derivative is zero.");
   await page.keyboard.press("Enter");
   await expect(page.getByText("Hint 2 is unlocked")).toBeVisible();
 
-  // Then a 20-second wait after the last hint, with a countdown; asking early uses nothing
-  await expect(page.getByTestId("hint-cooldown")).toContainText(/Next hint in \d+s/);
-  await page.locator("#tutor-input").fill("hint please");
-  await page.keyboard.press("Enter");
-  await expect(page.getByText(/Hint 2 will be ready in \d+ seconds?/)).toBeVisible();
-  await expect(page.getByText("2 of 3 hints left").first()).toBeVisible();
-  await page.clock.fastForward("00:21");
-  await expect(page.getByTestId("hint-cooldown")).toBeHidden();
   await page.locator("#tutor-input").fill("hint please");
   await page.keyboard.press("Enter");
   await expect(page.getByText("1 of 3 hints left").first()).toBeVisible();
@@ -240,6 +230,7 @@ test("hints come from the chat, one question unlocks the next, answers stay lock
 });
 
 test("more hints need a pause and can be cancelled; fewer apply at once", async ({ page }) => {
+  test.setTimeout(60000);
   await openApp(page);
   await setup(page, 0);
   await page.getByRole("button", { name: /Change hints/ }).first().click();
@@ -253,7 +244,7 @@ test("more hints need a pause and can be cancelled; fewer apply at once", async 
   await page.getByRole("button", { name: /Change hints/ }).first().click();
   await page.getByRole("slider").press("ArrowRight");
   await page.getByRole("button", { name: "Start the pause" }).click();
-  await expect(page.getByRole("button", { name: "Apply change" })).toBeEnabled({ timeout: 8000 });
+  await expect(page.getByRole("button", { name: "Apply change" })).toBeEnabled({ timeout: 25000 });
   await page.getByRole("button", { name: "Apply change" }).click();
   await expect(page.getByText("1 of 1 hint left").first()).toBeVisible();
 
@@ -267,7 +258,7 @@ test("more hints need a pause and can be cancelled; fewer apply at once", async 
 test("a quick action is tied to a step and sends the student back to the attempt", async ({ page }) => {
   await openApp(page);
   await setup(page);
-  await page.locator("#attempt-1").fill("$f_{xx}=6x$.");
+  await page.locator("#attempt-1").fill("$2x-6=0$.");
   await page.getByRole("button", { name: /Check my step/ }).click();
   await expect(page.getByText("Check my step 2.")).toBeVisible();
 });

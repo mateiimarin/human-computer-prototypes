@@ -73,7 +73,7 @@ Top level: `schema`, `schema_version`, `study_code`, `variant` (`A`/`B`), `who_t
 `step_prompts_shown_at_end`, `step_prompts_toggles`.
 
 **Hints**: `hint_times_since_work_start_s` (one per hint), `hint_gaps_s` (time since the previous hint),
-`hint_requests`, `hint_requests_refused`, `hint_cooldown_blocks`, `gate_answers` (answers to the unlock questions),
+`hint_requests`, `hint_requests_refused`, `gate_answers` (answers to the unlock questions),
 `gate_answer_mean_chars`, `initial_hint_budget`, `final_hint_budget`, `hint_budget_increases`,
 `hint_budget_decreases`, `hint_budget_max`, `hint_settings_opened`, `hint_settings_abandoned` (opened "Change hints"
 and closed it without a change).

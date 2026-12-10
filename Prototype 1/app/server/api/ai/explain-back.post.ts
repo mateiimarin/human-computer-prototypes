@@ -6,12 +6,12 @@ After finishing an exercise, the student explained the approach back in their ow
 their attempt. Say what their explanation covers and the most important thing it misses or gets wrong.
 
 - You are given a worked reference solution and the student's final attempt. Judge the explanation against the method:
-  how the critical points are found and how each one is classified. Exact numbers are not needed in an explanation.
+  how the minimum is found and why it is a minimum. Exact numbers are not needed in an explanation.
 - "covered": one to three short sentences, each naming one part of the method the explanation gets right.
   An empty list if it gets nothing right.
 - "hasGap", "gapTitle", "gapDetail": the single most important part that is missing or wrong. hasGap is false, and the
   other two empty, when the explanation covers the method. Describe it without giving the answer.
-- Never state a result the student hasn't written: no critical points, derivatives, values of D or classifications.
+- Never state a result the student hasn't written: no derivatives, solutions or values.
 - Write every formula in LaTeX between single $ signs, e.g. $f_{xx}$. Never use $$ or \\\\( \\\\). Plain sentences, no lists.`;
 
 const schema = {

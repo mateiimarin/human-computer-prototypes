@@ -256,12 +256,10 @@ export function buildReport(input: ReportInput) {
     hint_times_since_work_start_s: hintsRevealed.map((e) => since(e.t, workStart)),
     hint_gaps_s: hintsRevealed.map((e, i) => (i === 0 ? since(e.t, workStart) : sec(e.t - hintsRevealed[i - 1]!.t))),
     hint_requests: hintRequests.length,
-    /** Requests that did not produce a hint (no hints left, gate question unanswered, nothing written, AI error, cooldown). */
+    /** Requests that did not produce a hint (no hints left, gate question unanswered, nothing written, AI error). */
     hint_requests_refused: Math.max(0, hintRequests.length - hintsRevealed.length),
     gate_answers: of("gate_answered").length,
     gate_answer_mean_chars: round1(mean(of("gate_answered").map((e) => Number(e.data?.chars ?? 0)))),
-    /** Hint requests refused because of the wait between hints (the tutor's "wait" message). */
-    hint_cooldown_blocks: of("chat_message").filter((e) => e.data?.role === "tutor" && e.data?.kind === "wait").length + of("hint_cooldown_blocked").length,
     initial_hint_budget: (setup.budget as number | undefined) ?? null,
     final_hint_budget: s?.budget ?? null,
     hint_budget_increases: budgetChanges.filter((e) => Number(e.data?.to) > Number(e.data?.from)).length,

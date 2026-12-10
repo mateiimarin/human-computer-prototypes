@@ -5,8 +5,8 @@ import type { Defaults, Task } from "./types";
  * same difficulty; only the function differs, so the answer does too. Each one has hard-coded content in `content/`.
  */
 export const tasks: Task[] = [
-  { id: "saddle-a", course: "Multivariable Calculus", title: "Find and classify the critical points", topic: "Critical points" },
-  { id: "saddle-b", course: "Multivariable Calculus", title: "Find and classify the critical points", topic: "Critical points" },
+  { id: "saddle-a", course: "Calculus", title: "Find the minimum of a function", topic: "Derivatives" },
+  { id: "saddle-b", course: "Calculus", title: "Find the minimum of a function", topic: "Derivatives" },
 ];
 
 /** Where every new session starts. The student confirms or changes it in set-up. */
@@ -20,7 +20,4 @@ export const defaults: Defaults = {
 };
 
 /** Length of the pause before more help is granted. */
-export const PAUSE_SECONDS = 5;
-
-/** How long the student waits after one hint before the next one can be had. */
-export const HINT_COOLDOWN_SECONDS = 20;
+export const PAUSE_SECONDS = 20;
