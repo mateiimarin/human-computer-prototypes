@@ -61,7 +61,7 @@ test("the exercise opens only from the welcome screen, which explains the study"
   await page.goto("/task/t1/work");
   await page.waitForURL((u) => u.pathname === "/");
   await expect(page.getByText("How it works")).toBeVisible();
-  await expect(page.getByText(/Send your data, then fill in the form/)).toBeVisible();
+  await expect(page.getByText("Send your data", { exact: true })).toBeVisible();
   await expect(page.getByText("About this prototype")).toHaveCount(0);
   await page.goto("/done");
   await page.waitForURL((u) => u.pathname === "/");
