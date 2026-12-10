@@ -15,7 +15,7 @@ const tasks: Record<Mode, (about: number | null, message: string) => string> = {
   notation: (about) =>
     `The student pressed "Explain this notation"${about !== null ? ` while working on step ${about + 1}` : ""}. ` +
     `Explain the notation in the exercise that a student might find unclear (symbols, indices, what the given lines say), in at most four short sentences. ` +
-    `Explain what the notation means, not how to use it in the proof.`,
+    `Explain what the notation means, not how to use it to solve the exercise.`,
 };
 
 const schema = {
@@ -43,7 +43,9 @@ export default defineEventHandler(async (event) => {
     tasks[mode](about, clip(body.message, 1500)),
   ].join("\n");
 
-  const res = await askJson<{ text: string; step: number; locked: boolean }>({ system: TUTOR_RULES, prompt, schema, effort: "low" });
+  // Checking a step needs careful maths; the other replies are short questions
+  const effort = mode === "check" ? "medium" : "low";
+  const res = await askJson<{ text: string; step: number; locked: boolean }>({ system: TUTOR_RULES, prompt, schema, effort });
   if (!res.ok) return fail(event, res.status, res.error);
   const out = res.data;
   if (!out.text?.trim()) return fail(event, 502, "The AI sent an empty reply.");

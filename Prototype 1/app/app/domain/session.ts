@@ -5,6 +5,7 @@ import type {
   ConceptStatus,
   Contribution,
   Defaults,
+  ExplainBackFeedback,
   Origin,
   Review,
   ReviewGap,
@@ -86,6 +87,7 @@ export function createSession(taskId: string, defaults?: Defaults): Session {
     explainedBack: false,
     explainBackDraft: "",
     explainBackSubmittedAt: null,
+    explainBackFeedback: null,
   };
 }
 
@@ -137,6 +139,9 @@ export function pendingQuestion(s: Session, content: TaskContent) {
 }
 
 export const isHintRequest = (text: string) => /\bhints?\b/i.test(text);
+
+/** A message that ends in a question mark is a question for the tutor, even while an unlock question is open. */
+export const isQuestion = (text: string) => /\?\s*$/.test(text);
 
 export function youSay(s: Session, text: string, about: number | null = null) {
   s.chat.push({ role: "you", kind: "text", text, about });
@@ -428,19 +433,11 @@ export function conceptChips(s: Session, content: TaskContent) {
 }
 
 /**
- * Scripted "covered vs. gap" feedback for the optional "Explain it back" check, built from the same
- * fixtures the review screen already uses (G22): the per-step support lines, and the unresolved gap
- * if the exercise was finished with one still open.
+ * Completing the check clears "assisted" status for every concept in this exercise (G52). `feedback` is the AI's
+ * "covered vs. gap" reading of the explanation.
  */
-export function explainBackFeedback(s: Session, content: TaskContent) {
-  const openGap = hasOpenGap(s);
-  const gap = currentGap(s, content);
-  const covered = reviewSupported(latestReview(s), content).filter((line, i) => !!line && !(openGap && i === gap.step));
-  return { covered, gap: openGap ? gap : null };
-}
-
-/** Completing the check clears "assisted" status for every concept in this exercise (G52). */
-export function markExplainedBack(s: Session) {
+export function markExplainedBack(s: Session, feedback: ExplainBackFeedback | null = null) {
   s.explainedBack = true;
   s.explainBackSubmittedAt = new Date().toISOString();
+  s.explainBackFeedback = feedback;
 }

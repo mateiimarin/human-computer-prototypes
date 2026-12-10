@@ -14,7 +14,7 @@ async function openApp(page: Page) {
 }
 /** Opens exercise 1 and starts working. Set-up defaults to 3 hints; pass 0 to choose none. */
 async function setup(page: Page, hints = 3) {
-  await page.goto("/task/t1");
+  await page.goto("/task/saddle-a");
   await page.getByRole("button", { name: "Start", exact: true }).click();
   await page.waitForURL("**/setup");
   if (hints === 0) await page.getByRole("slider").press("Home");
@@ -29,7 +29,7 @@ async function askForHint(page: Page) {
 }
 
 async function fillAttempt(page: Page) {
-  for (const [i, name] of ["Base case", "Induction hypothesis", "Induction step"].entries()) {
+  for (const [i, name] of ["Critical points", "Second derivatives", "Classification"].entries()) {
     await page.locator(`#attempt-${i}`).click();
     await page.getByRole("button", { name: `Fill sample text: ${name}` }).click();
   }
@@ -53,12 +53,12 @@ test("the About dialog opens on load, explains the limits, the test button and t
 
 test("opens on the list of exercises", async ({ page }) => {
   await openApp(page);
-  for (const t of ["A recurrence proof", "Divisibility by 3", "Why find_max is correct", "The invariant of insertion sort"])
+  for (const t of ["Find and classify the critical points"])
     await expect(page.getByRole("link", { name: new RegExp(t) })).toBeVisible();
 });
 
 test("set-up is one screen and its summary follows the choices", async ({ page }) => {
-  await page.goto("/task/t1/setup");
+  await page.goto("/task/saddle-a/setup");
   await expect(page.getByText("Up to 3 hints")).toBeVisible();
   await page.getByRole("slider").press("ArrowRight");
   await expect(page.getByText("Up to 4 hints")).toBeVisible();
@@ -94,10 +94,10 @@ test("independent attempt: review, revise, reflect and finish", async ({ page })
 
   await page.getByRole("button", { name: "Finish", exact: true }).click();
   await page.waitForURL("/");
-  await expect(page.getByRole("link", { name: /A recurrence proof/ })).toContainText("View reflection");
+  await expect(page.getByRole("link", { name: /Find and classify the critical points/ })).toContainText("View reflection");
 
   // A finished exercise opens its reflection and can be reopened
-  await page.getByRole("link", { name: /A recurrence proof/ }).click();
+  await page.getByRole("link", { name: /Find and classify the critical points/ }).click();
   await page.waitForURL("**/reflect");
   await expect(page.getByRole("heading", { name: "Who thought it?" })).toBeVisible();
   await page.getByRole("button", { name: "Reopen exercise" }).click();
@@ -111,9 +111,9 @@ test("start over removes the session after a confirmation", async ({ page }) => 
   await page.getByRole("button", { name: "Session menu" }).click();
   await page.getByRole("menuitem", { name: "Start over" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Start over" }).click();
-  await page.waitForURL("**/task/t1");
+  await page.waitForURL("**/task/saddle-a");
   await page.goto("/");
-  await expect(page.getByRole("link", { name: /A recurrence proof/ })).toContainText("Start");
+  await expect(page.getByRole("link", { name: /Find and classify the critical points/ })).toContainText("Start");
 });
 
 test("leaving goes to the list, a started exercise continues where it was, a refresh resets everything", async ({ page }) => {
@@ -122,7 +122,7 @@ test("leaving goes to the list, a started exercise continues where it was, a ref
   await page.locator("#attempt-0").fill("For n = 1 the claim holds.");
   await page.getByRole("button", { name: /Leave this exercise/ }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Exercises");
-  await page.getByRole("link", { name: /A recurrence proof/ }).click();
+  await page.getByRole("link", { name: /Find and classify the critical points/ }).click();
   await page.waitForURL("**/work");
   await expect(page.locator("#attempt-0")).toHaveValue("For n = 1 the claim holds.");
   await page.reload();
@@ -133,13 +133,13 @@ test("each open-ended input has a test chip that fills it with sample text", asy
   await openApp(page);
   await setup(page);
   // The chip only appears while the input is focused
-  const chip = page.getByRole("button", { name: "Fill sample text: Induction hypothesis" });
+  const chip = page.getByRole("button", { name: "Fill sample text: Second derivatives" });
   await expect(chip).toBeHidden();
   await page.locator("#attempt-1").click();
   await expect(chip).toBeVisible();
   await chip.click();
   await expect(page.locator("#attempt-1")).not.toHaveValue("");
-  for (const [i, name] of [[0, "Base case"], [2, "Induction step"]] as const) {
+  for (const [i, name] of [[0, "Critical points"], [2, "Classification"]] as const) {
     await page.locator(`#attempt-${i}`).click();
     await page.getByRole("button", { name: `Fill sample text: ${name}` }).click();
   }
@@ -168,7 +168,7 @@ test("each open-ended input has a test chip that fills it with sample text", asy
   await page.getByRole("button", { name: /Revise step 2/ }).click();
   await page.waitForURL("**/work");
   await page.locator("#attempt-1").click();
-  await page.getByRole("button", { name: "Fill sample text: Induction hypothesis" }).click();
+  await page.getByRole("button", { name: "Fill sample text: Second derivatives" }).click();
   await page.getByRole("button", { name: /Review my attempt/ }).click();
   await expect(page.getByRole("heading", { name: "No issues found" })).toBeVisible({ timeout: 15000 });
 });
@@ -239,7 +239,7 @@ test("help is tied to a step and sends the student back to the attempt", async (
   await openApp(page);
   await setup(page);
   await page.getByRole("button", { name: "Quick ask" }).click();
-  await page.getByRole("menuitem", { name: /Step 2: Induction hypothesis/ }).click();
+  await page.getByRole("menuitem", { name: /Step 2: Second derivatives/ }).click();
   await expect(page.getByText("I'm stuck on step 2.")).toBeVisible();
   await page.getByRole("button", { name: /Try it in step 2/ }).last().click();
   await expect(page.locator("#attempt-1")).toBeFocused();

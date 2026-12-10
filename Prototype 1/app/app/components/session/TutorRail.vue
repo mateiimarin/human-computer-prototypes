@@ -11,6 +11,7 @@ import {
   hasWork,
   hintsLabel,
   isHintRequest,
+  isQuestion,
   nextStepToTry,
   originLabels,
   remainingHints,
@@ -103,8 +104,9 @@ async function send(raw: string, opts: { about?: number | null; mode?: TutorMode
         if (r.error !== undefined) failed(typed, false, r.error);
         else deliverHint(s.value, props.content, n, r.data.text);
       } else await wait(400);
-    } else if (!opts.mode && pending.value && !answerRequest.test(typed)) {
-      // Answering the unlock question is local: any non-empty answer counts, nothing is marked
+    } else if (!opts.mode && pending.value && !answerRequest.test(typed) && !isQuestion(typed)) {
+      // Answering the unlock question is local: any non-empty answer counts, nothing is marked.
+      // A question goes to the tutor instead, and the unlock question stays open.
       await wait(500);
       answerQuestion(s.value, props.content, typed);
     } else {

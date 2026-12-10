@@ -23,7 +23,7 @@ for (const [label, width, height] of [["desktop", 1440, 900], ["phone", 390, 844
   const page = await openApp(width, height);
   const stops = [
     ["exercises", "/"],
-    ["task", "/task/t1"],
+    ["task", "/task/saddle-a"],
   ];
   for (const [name, path] of stops) {
     await page.goto(base + path);
@@ -33,7 +33,7 @@ for (const [label, width, height] of [["desktop", 1440, 900], ["phone", 390, 844
     await page.screenshot({ path: `${out}/${label}-${name}.png` });
   }
   // Session journey
-  await page.goto(`${base}/task/t1/setup`);
+  await page.goto(`${base}/task/saddle-a/setup`);
   await page.waitForTimeout(1000);
   await page.screenshot({ path: `${out}/${label}-setup.png` });
   await page.getByRole("button", { name: /Start working/ }).click();

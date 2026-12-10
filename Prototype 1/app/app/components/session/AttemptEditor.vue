@@ -91,7 +91,7 @@ const hasMath = (b: string | undefined) => !!b && /\$[^$\n]+\$/.test(b);
         <div class="min-w-0 pb-9">
           <UiLabel :for="`attempt-${i}`" class="font-display flex min-h-9 items-center text-xl font-bold">{{ step.label }}</UiLabel>
 
-          <p v-if="s.scaffoldVisible" class="text-guidance-foreground mt-1 mb-3 flex items-start gap-2 text-[15px] font-medium"><Sparkles class="mt-0.5 size-4 shrink-0" /> {{ step.scaffold }}</p>
+          <p v-if="s.scaffoldVisible" class="text-guidance-foreground mt-1 mb-3 flex items-start gap-2 text-[15px] font-medium"><Sparkles class="mt-0.5 size-4 shrink-0" /> <RichText :text="step.scaffold" /></p>
 
           <!-- What the last review said about this step, kept next to the text being revised -->
           <div v-if="open && i === gapStep" class="border-warning-foreground/50 bg-warning/60 mt-1 mb-3 space-y-1.5 rounded-r-2xl border-l-4 py-3 pr-4 pl-4 text-[15px] leading-snug">

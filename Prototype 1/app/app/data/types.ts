@@ -134,6 +134,14 @@ export interface Session {
   explainedBack: boolean;
   explainBackDraft: string;
   explainBackSubmittedAt: string | null;
+  /** The AI's feedback on the "Explain it back" explanation, once it has arrived. */
+  explainBackFeedback: ExplainBackFeedback | null;
+}
+
+/** What an "Explain it back" explanation covers, and the most important part it misses, if any. */
+export interface ExplainBackFeedback {
+  covered: string[];
+  gap: { title: string; detail: string } | null;
 }
 
 export interface Contribution {
