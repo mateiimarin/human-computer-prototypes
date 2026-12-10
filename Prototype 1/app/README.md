@@ -5,8 +5,9 @@ A study workspace where students do the thinking and an AI tutor helps with the 
 
 Nuxt 4 · Vue 3 · TypeScript · Tailwind CSS v4 · shadcn/vue · motion-v for animation · KaTeX for maths.
 
-This is a low-fidelity prototype of the core flow. Tutor replies, feedback and attribution come from prepared content, and
-state lives in the browser (`localStorage`). There is no backend, account system or model call.
+Set up for the Milestone 4 user study: a welcome screen, one exercise, and an end screen where the participant copies or
+downloads their interaction data. See [docs/STUDY_DATA.md](docs/STUDY_DATA.md) for what is recorded. The tutor, hints
+and review are written by Claude through `server/api/ai/`; state lives in the browser tab (`sessionStorage`).
 
 ## Run it
 
@@ -30,14 +31,15 @@ One list and one journey. See [docs/SIMPLIFICATION.md](docs/SIMPLIFICATION.md) f
 
 | Screen | What it does |
 | --- | --- |
-| **Exercises** (`/`) | The four exercises. Each row says *Start*, *Continue* or *View reflection*. |
+| **Welcome** (`/`) | The user study: what it involves, how to complete it, what is recorded. *Start the study* opens the exercise. |
 | **Exercise** | The statement, and the button to start or continue. |
 | **Set up** | Three choices on one page (number of hints 0–5, starter question, how to begin) with a summary of what they mean. |
 | **Work** | The exercise, one attempt sheet with three steps, a tutor that asks which step you mean and sends you back to it, gated hints, a way to change the number of hints (with a pause). |
 | **Review** | A labelled wait, then the same sheet with feedback on each step, then explain and revise. |
-| **Reflect** | Who thought it: counts, points to revisit, every contribution with a link back, and a way to correct a label. *Finish* returns to the list. |
+| **Reflect** | Who thought it: counts, points to revisit, every contribution with a link back, and a way to correct a label. *Finish* ends the study. |
+| **End** (`/done`) | Thanks, the participant code for the questionnaire, and the interaction data to copy or download (JSON). |
 
-A short "About this prototype" dialog opens on every page load (limits of the prepared replies, the test button, and the needs the prototype addresses); it can be reopened from the header or the session menu. Every open-ended input shows a dashed **Test · Fill sample** chip while it is focused; click it to fill the input with prepared text. The session menu (top right) has **Start over**. `⌘K` / `Ctrl K` is for the facilitator: jump to an exercise or choose the next review outcome.
+The app opens on the study's **welcome** screen (`/`) and ends on the **end** screen (`/done`), both in a separate white layout. The session menu (top right) has **End the study** for participants who stop early. A reload keeps the work (it is saved in the tab's `sessionStorage`); the facilitator resets the tab for the next participant from the welcome or end screen.
 
 ### Exercises
 
@@ -54,13 +56,6 @@ second derivatives, classification) and the reference hints are hard-coded in `a
 `server/utils/solutions.ts` are server-only: the AI uses them to judge the student's work and never shows them. The tutor
 chat, the hints, the review and the "Explain it back" feedback are all written by the AI.
 
-### Choosing the review outcome
-
-The first review of an attempt shows a gap and the next one shows no issues. To walk another path, press `⌘K` and choose
-**Review outcome for the next check**: *A gap, then resolved*, *The same gap twice* or *No issues found*. The choice applies to
-the current exercise and to exercises started afterwards.
-
-Nothing is stored. A page refresh starts everything again; **Start over** resets one exercise.
 
 ## Structure
 

@@ -206,3 +206,28 @@ fieldset[data-slot="questionnaire-item"][data-active] {
     transform: translateX(0);
   }
 }
+
+/* User-study screens (welcome, end): white, neutral and minimal, so they read as separate from the app */
+html.study-page,
+html.study-page body {
+  background: #ffffff;
+}
+.study-shell {
+  background: #ffffff;
+  color: #111111;
+  font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.006em;
+}
+.study-shell h1,
+.study-shell h2 {
+  font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+  font-variation-settings: normal;
+  letter-spacing: -0.025em;
+}
+.study-shell ::selection {
+  background: #e5e5e5;
+}
+.study-shell :focus-visible {
+  outline: 2px solid #111111;
+  outline-offset: 3px;
+}

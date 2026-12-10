@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ChevronDown, Flag, NotebookPen, Sparkles } from "@lucide/vue";
 import type { TaskContent } from "~/data/types";
-import { currentGap, hasOpenGap, isStale, latestReview, nextOutcome } from "~/domain/session";
+import { currentGap, hasOpenGap, isStale, latestReview } from "~/domain/session";
 
 const props = defineProps<{ content: TaskContent; error?: string }>();
 const s = useSession();
@@ -41,10 +41,6 @@ function focusStep(i: number) {
 }
 defineExpose({ focusStep });
 
-/** Test aid: the prepared text for this step. The first review gets the version with the mistake, later ones the corrected one. */
-function fillStep(i: number) {
-  s.value.blocks[i] = props.content.samples[nextOutcome(s.value)][i]!;
-}
 function setBlock(i: number, v: string | number) {
   s.value.blocks[i] = String(v);
 }
@@ -99,17 +95,15 @@ const hasMath = (b: string | undefined) => !!b && /\$[^$\n]+\$/.test(b);
             <p v-if="review?.explained" class="text-warning-foreground/90">You explained: “{{ review.explanation }}”</p>
           </div>
 
-          <SampleInput :label="step.label" class="mt-3" @fill="fillStep(i)">
-            <UiTextarea
-              :id="`attempt-${i}`"
-              class="min-h-[112px] text-[17px] transition-shadow duration-500"
-              :class="flash === i ? 'ring-ring/40 border-ring ring-4' : ''"
-              :model-value="s.blocks[i]"
-              :placeholder="step.placeholder"
-              @update:model-value="setBlock(i, $event)"
-              @focus="s.activeStep = i"
-            />
-          </SampleInput>
+          <UiTextarea
+            :id="`attempt-${i}`"
+            class="mt-3 min-h-[112px] text-[17px] transition-shadow duration-500"
+            :class="flash === i ? 'ring-ring/40 border-ring ring-4' : ''"
+            :model-value="s.blocks[i]"
+            :placeholder="step.placeholder"
+            @update:model-value="setBlock(i, $event)"
+            @focus="s.activeStep = i"
+          />
           <p v-if="hasMath(s.blocks[i])" class="text-muted-foreground mt-2.5 overflow-x-auto px-1 text-[17px] leading-8" aria-label="Preview of your step"><RichText :text="s.blocks[i]!" /></p>
         </div>
       </li>

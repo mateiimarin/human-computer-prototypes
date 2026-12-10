@@ -13,16 +13,19 @@ const errors = [];
 async function openApp(width, height) {
   const ctx = await browser.newContext({ viewport: { width, height } });
   const page = await ctx.newPage();
-  await page.addLocatorHandler(page.getByRole("dialog", { name: "About this prototype" }), (d) => d.getByRole("button", { name: "Start" }).click());
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(`${base}/`);
+  await page.waitForTimeout(1000);
+  await page.screenshot({ path: `${out}/${width > 600 ? "desktop" : "phone"}-welcome.png` });
+  // The study opens only from the welcome screen
+  await page.getByRole("button", { name: /Start the study/ }).click();
+  await page.waitForURL("**/task/*");
   return page;
 }
 
 for (const [label, width, height] of [["desktop", 1440, 900], ["phone", 390, 844]]) {
   const page = await openApp(width, height);
   const stops = [
-    ["exercises", "/"],
     ["task", "/task/saddle-a"],
   ];
   for (const [name, path] of stops) {
@@ -43,10 +46,12 @@ for (const [label, width, height] of [["desktop", 1440, 900], ["phone", 390, 844
   await page.waitForURL("**/work");
   await page.waitForTimeout(1200);
   await page.screenshot({ path: `${out}/${label}-work.png` });
-  for (const [i, name] of ["Base case", "Induction hypothesis", "Induction step"].entries()) {
-    await page.locator(`#attempt-${i}`).click();
-    await page.getByRole("button", { name: `Fill sample text: ${name}` }).click();
-  }
+  const steps = [
+    "$f_x=3x^2-3y=0$ and $f_y=3y^2-3x=0$ give $(0,0)$ and $(1,1)$.",
+    "$f_{xx}=6x$, $f_{yy}=6y$, $f_{xy}=-3$.",
+    "$D(0,0)=-9<0$: saddle. $D(1,1)=27>0$ with $f_{xx}>0$: local minimum.",
+  ];
+  for (const [i, text] of steps.entries()) await page.locator(`#attempt-${i}`).fill(text);
   await page.locator("#attempt-1").click();
   await page.waitForTimeout(500);
   await page.screenshot({ path: `${out}/${label}-work-filled.png` });
@@ -60,17 +65,6 @@ for (const [label, width, height] of [["desktop", 1440, 900], ["phone", 390, 844
   await page.waitForTimeout(2000);
   await page.screenshot({ path: `${out}/${label}-reflect.png` });
   await page.context().close();
-}
-
-// The About dialog, as a first-time visitor sees it
-for (const [label, width, height] of [["desktop", 1440, 900], ["phone", 390, 844]]) {
-  const ctx = await browser.newContext({ viewport: { width, height } });
-  const page = await ctx.newPage();
-  await page.goto(`${base}/`);
-  await page.getByRole("dialog").waitFor();
-  await page.waitForTimeout(800);
-  await page.screenshot({ path: `${out}/${label}-about.png` });
-  await ctx.close();
 }
 
 await browser.close();

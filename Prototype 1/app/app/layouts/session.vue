@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { EllipsisVertical, Info, PenLine, RotateCcw, SlidersHorizontal, X } from "@lucide/vue";
-import { toast } from "vue-sonner";
+import { EllipsisVertical, Flag, PenLine, SlidersHorizontal, X } from "@lucide/vue";
 import { phases } from "~/lib/journey";
 import { hintsLabel, remainingHints, shareByYou } from "~/domain/session";
 
@@ -11,9 +10,8 @@ const task = computed(() => app.task(id.value));
 const s = useSession();
 const content = useTaskContent();
 const assist = useAssistDialog();
-const { id: variantId } = useVariant();
-const intro = useIntro();
-const restartOpen = ref(false);
+const study = useStudy();
+const endOpen = ref(false);
 
 const current = computed(() => Math.max(0, phases.findIndex((p) => route.path.endsWith(`/${p.id}`))));
 const reach = computed(() => {
@@ -32,11 +30,11 @@ const agreement = computed(() =>
 // "% done by me" (Milestone 3 optimization: in the header, where it informs without pulling attention from the work).
 // Shown once there is something to count, on every screen but the reflection, which has the full picture.
 const share = computed(() => (s.value?.started && content.value && current.value !== 3 ? shareByYou(s.value, content.value) : null));
-function startOver() {
-  app.startOver(id.value);
-  restartOpen.value = false;
-  toast.success("Exercise reset");
-  navigateTo(`/task/${id.value}`);
+/** The participant stops before finishing: the study ends here and the end screen shows the data. */
+function endStudy() {
+  endOpen.value = false;
+  study.end("ended-early");
+  navigateTo("/done");
 }
 </script>
 
@@ -112,10 +110,8 @@ function startOver() {
             </UiDropdownMenuTrigger>
             <UiDropdownMenuContent align="end" class="w-56 rounded-2xl p-1.5">
               <UiDropdownMenuItem v-if="showAgreement" class="rounded-xl py-2.5 lg:hidden" @select="assist.open.value = true"><SlidersHorizontal /> Change hints</UiDropdownMenuItem>
-              <UiDropdownMenuItem class="rounded-xl py-2.5" @select="intro.open.value = true"><Info /> About this prototype</UiDropdownMenuItem>
-              <UiDropdownMenuLabel class="text-muted-foreground px-2 py-1 text-xs font-medium">Variant {{ variantId.toUpperCase() }}</UiDropdownMenuLabel>
-              <UiDropdownMenuSeparator />
-              <UiDropdownMenuItem variant="destructive" class="rounded-xl py-2.5" @select="restartOpen = true"><RotateCcw /> Start over</UiDropdownMenuItem>
+              <UiDropdownMenuSeparator v-if="showAgreement" class="lg:hidden" />
+              <UiDropdownMenuItem class="rounded-xl py-2.5" @select="endOpen = true"><Flag /> End the study</UiDropdownMenuItem>
             </UiDropdownMenuContent>
           </UiDropdownMenu>
         </div>
@@ -126,15 +122,15 @@ function startOver() {
 
     <AssistanceDialog v-if="s" />
 
-    <UiAlertDialog v-model:open="restartOpen">
+    <UiAlertDialog v-model:open="endOpen">
       <UiAlertDialogContent>
         <UiAlertDialogHeader>
-          <UiAlertDialogTitle>Start this exercise over?</UiAlertDialogTitle>
-          <UiAlertDialogDescription>This removes your attempt, hints, tutor conversation and reviews for this exercise.</UiAlertDialogDescription>
+          <UiAlertDialogTitle>End the study now?</UiAlertDialogTitle>
+          <UiAlertDialogDescription>You won't be able to return to the exercise. That's fine if you're stuck or out of time: what you did so far is still useful.</UiAlertDialogDescription>
         </UiAlertDialogHeader>
         <UiAlertDialogFooter>
-          <UiAlertDialogCancel>Stay</UiAlertDialogCancel>
-          <UiAlertDialogAction class="bg-destructive hover:bg-destructive/90 text-white" @click="startOver">Start over</UiAlertDialogAction>
+          <UiAlertDialogCancel>Keep working</UiAlertDialogCancel>
+          <UiAlertDialogAction @click="endStudy">End the study</UiAlertDialogAction>
         </UiAlertDialogFooter>
       </UiAlertDialogContent>
     </UiAlertDialog>

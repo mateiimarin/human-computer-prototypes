@@ -16,7 +16,8 @@ export type AiResponse<T> = { data: T; error?: undefined } | { data?: undefined;
  * to show the student (no key on the server, the AI unreachable, a network failure).
  */
 export function useAi() {
-  async function post<T>(path: string, body: Record<string, unknown>): Promise<AiResponse<T>> {
+  const { track } = useStudy();
+  async function request<T>(path: string, body: Record<string, unknown>): Promise<AiResponse<T>> {
     try {
       return { data: await $fetch<T>(path, { method: "POST", body, timeout: 70_000 }) };
     } catch (e) {
@@ -24,6 +25,13 @@ export function useAi() {
       if (err.data?.error) return { error: err.data.error };
       return { error: err.statusCode ? `The server returned an error (${err.statusCode}).` : "The server could not be reached. Check your connection." };
     }
+  }
+  /** Every AI call is timed for the user study (endpoint, latency, success). */
+  async function post<T>(path: string, body: Record<string, unknown>): Promise<AiResponse<T>> {
+    const started = Date.now();
+    const res = await request<T>(path, body);
+    track("ai_call", { taskId: body.taskId, endpoint: path.split("/").pop(), mode: body.mode, ok: res.error === undefined, ms: Date.now() - started, error: res.error }, started);
+    return res;
   }
 
   /** The recent chat, as context. Take it before adding the message being sent. */

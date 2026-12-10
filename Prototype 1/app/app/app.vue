@@ -9,8 +9,6 @@
       <NuxtLayout>
         <NuxtPage />
       </NuxtLayout>
-      <CommandMenu />
-      <IntroDialog />
       <UiToaster position="bottom-center" :toast-options="{ class: 'font-sans' }" />
     </UiTooltipProvider>
   </MotionConfig>

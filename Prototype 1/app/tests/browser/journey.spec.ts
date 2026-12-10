@@ -1,20 +1,44 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// The About dialog opens on every page load. Tests dismiss it whenever it gets in the way, except its own test.
-test.beforeEach(async ({ page }, info) => {
-  if (info.title.startsWith("the About dialog")) return;
-  await page.addLocatorHandler(page.getByRole("dialog", { name: "About this prototype" }), async (dialog) => {
-    await dialog.getByRole("button", { name: "Start" }).click();
+/**
+ * The AI endpoints are mocked, so the journeys don't need an API key: hints and tutor replies are fixed text, and
+ * reviews find the prepared problem first and nothing after that.
+ */
+test.beforeEach(async ({ page }) => {
+  let reviews = 0;
+  await page.route("**/api/ai/**", async (route) => {
+    const url = route.request().url();
+    if (url.endsWith("/hint")) return route.fulfill({ json: { text: "Start with the smallest allowed value." } });
+    if (url.endsWith("/tutor")) {
+      const body = route.request().postDataJSON() as { message?: string };
+      const locked = /answer|solution/i.test(body.message ?? "");
+      return route.fulfill({ json: { text: locked ? "I won't give the full answer. Which step do you want to try next?" : "Which case are you assuming?", step: 1, locked } });
+    }
+    if (url.endsWith("/review")) {
+      reviews++;
+      if (reviews === 1)
+        return route.fulfill({
+          json: {
+            outcome: "issue",
+            gap: { step: 1, title: "What can you safely assume?", detail: "The hypothesis states the case you still have to prove.", prompt: "Which case may you assume?", revisit: "Induction hypothesis" },
+            supported: ["Checked n = 1.", "", ""],
+          },
+        });
+      return route.fulfill({ json: { outcome: "clear", gap: null, supported: ["Checked n = 1.", "Assumes the claim for k.", "Uses the recurrence."] } });
+    }
+    return route.fulfill({ status: 404, json: { error: "Not mocked" } });
   });
 });
 
+/** Opens the welcome screen and starts the study. */
 async function openApp(page: Page) {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Exercises");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Welcome, and thank you for taking part.");
+  await page.getByRole("button", { name: /Start the study/ }).click();
+  await page.waitForURL("**/task/*");
 }
-/** Opens exercise 1 and starts working. Set-up defaults to 3 hints; pass 0 to choose none. */
+/** Starts working on the study's exercise. Set-up defaults to 3 hints; pass 0 to choose none. */
 async function setup(page: Page, hints = 3) {
-  await page.goto("/task/saddle-a");
   await page.getByRole("button", { name: "Start", exact: true }).click();
   await page.waitForURL("**/setup");
   if (hints === 0) await page.getByRole("slider").press("Home");
@@ -31,36 +55,68 @@ async function askForHint(page: Page) {
 }
 
 async function fillAttempt(page: Page) {
-  for (const [i, name] of ["Critical points", "Second derivatives", "Classification"].entries()) {
-    await page.locator(`#attempt-${i}`).click();
-    await page.getByRole("button", { name: `Fill sample text: ${name}` }).click();
-  }
+  const steps = [
+    "$f_x=3x^2-3y=0$ and $f_y=3y^2-3x=0$ give $(0,0)$ and $(1,1)$.",
+    "$f_{xx}=6x$, $f_{yy}=6y$, $f_{xy}=-3$.",
+    "$D(0,0)=-9<0$: saddle. $D(1,1)=27>0$ with $f_{xx}>0$: local minimum.",
+  ];
+  for (const [i, text] of steps.entries()) await page.locator(`#attempt-${i}`).fill(text);
 }
 
-test("the About dialog opens on load, explains the limits, the test button and the needs, and can be reopened", async ({ page }) => {
-  await page.goto("/");
-  const dialog = page.getByRole("dialog", { name: "About this prototype" });
-  await expect(dialog).toBeVisible();
-  await expect(dialog.getByText(/written by an AI/)).toBeVisible();
-  await expect(dialog.getByText("Fill sample")).toBeVisible();
-  for (const n of ["N1", "N2", "N3", "N4"]) await expect(dialog.getByText(n, { exact: true })).toBeVisible();
-  await expect(dialog.getByText("N5", { exact: true })).toHaveCount(0);
-  await dialog.getByRole("button", { name: "Start" }).click();
-  await expect(dialog).toBeHidden();
-  await page.getByRole("button", { name: "About this prototype" }).click();
-  await expect(dialog).toBeVisible();
-  await page.reload();
-  await expect(dialog).toBeVisible();
+test("the exercise opens only from the welcome screen, which explains the study", async ({ page }) => {
+  await page.goto("/task/saddle-a/work");
+  await page.waitForURL((u) => u.pathname === "/");
+  await expect(page.getByText("How it works")).toBeVisible();
+  await expect(page.getByText("Send your data", { exact: true })).toBeVisible();
+  await expect(page.getByText("About this prototype")).toHaveCount(0);
+  await page.goto("/done");
+  await page.waitForURL((u) => u.pathname === "/");
 });
 
-test("opens on the list of exercises", async ({ page }) => {
+test("the end screen offers the data as JSON, and the study can't be reopened afterwards", async ({ page }) => {
   await openApp(page);
-  for (const t of ["Find and classify the critical points"])
-    await expect(page.getByRole("link", { name: new RegExp(t) })).toBeVisible();
+  await setup(page);
+  await page.locator("#attempt-0").fill("For n = 1 the claim holds.");
+  await askForHint(page);
+  await expect(page.getByLabel("Chat with the tutor").getByText("Hint 1", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Session menu" }).click();
+  await page.getByRole("menuitem", { name: /End the study/ }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "End the study" }).click();
+  await page.waitForURL("**/done");
+  await expect(page.getByRole("heading", { name: "Thank you for taking part." })).toBeVisible();
+  const code = await page.getByTestId("study-code").textContent();
+
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: /Download file/ }).click()]);
+  expect(download.suggestedFilename()).toMatch(new RegExp(`^attempt-first-study_A_${code}_\\d{4}-\\d{2}-\\d{2}\\.json$`));
+  await page.getByRole("button", { name: "Show the data" }).click();
+  const data = JSON.parse((await page.getByLabel("Your study data").textContent()) ?? "{}");
+  expect(data.study_code).toBe(code);
+  expect(data.summary.hints_used).toBe(1);
+  expect(data.summary.finished_task).toBe(false);
+  expect(data.summary.end_reason).toBe("ended-early");
+  expect(data.summary.wrote_before_first_help).toBe(true);
+  expect(data.final_attempt[0].text).toBe("For n = 1 the claim holds.");
+
+  await page.goto("/task/saddle-a/work");
+  await page.waitForURL("**/done");
+  await page.getByRole("button", { name: /reset for the next participant/ }).click();
+  await page.getByRole("button", { name: "Delete and reset" }).click();
+  await page.waitForURL((u) => u.pathname === "/");
+  await expect(page.getByRole("button", { name: /Start the study/ })).toBeVisible();
+});
+
+test("a reload keeps the participant's work", async ({ page }) => {
+  await openApp(page);
+  await setup(page);
+  await page.locator("#attempt-0").fill("For n = 1 the claim holds.");
+  await page.reload();
+  await expect(page.locator("#attempt-0")).toHaveValue("For n = 1 the claim holds.");
 });
 
 test("set-up asks one question per page, then shows a plan that follows the choices", async ({ page }) => {
-  await page.goto("/task/saddle-a/setup");
+  await openApp(page);
+  await page.getByRole("button", { name: "Start", exact: true }).click();
+  await page.waitForURL("**/setup");
   const next = page.getByRole("button", { name: /Continue/ });
   await expect(page.getByText("Question 1 of 3")).toBeVisible();
   await expect(page.getByText("Balanced.")).toBeVisible();
@@ -112,85 +168,25 @@ test("independent attempt: review, revise, reflect and finish", async ({ page })
   await page.getByRole("button", { name: /Continue to reflection/ }).click();
   await expect(page.getByRole("heading", { name: "Who thought it?" })).toBeVisible();
 
+  // Finishing ends the study
   await page.getByRole("button", { name: "Finish", exact: true }).click();
-  await page.waitForURL("/");
-  await expect(page.getByRole("link", { name: /Find and classify the critical points/ })).toContainText("View reflection");
-
-  // A finished exercise opens its reflection and can be reopened
-  await page.getByRole("link", { name: /Find and classify the critical points/ }).click();
-  await page.waitForURL("**/reflect");
-  await expect(page.getByRole("heading", { name: "Who thought it?" })).toBeVisible();
-  await page.getByRole("button", { name: "Reopen exercise" }).click();
-  await page.waitForURL("**/work");
+  await page.waitForURL("**/done");
+  await page.getByRole("button", { name: "Show the data" }).click();
+  const data = JSON.parse((await page.getByLabel("Your study data").textContent()) ?? "{}");
+  expect(data.summary.finished_task).toBe(true);
+  expect(data.summary.reviews_submitted).toBe(2);
+  expect(data.summary.solved_per_last_review).toBe(true);
+  expect(data.summary.explanations_of_mistakes).toBe(1);
 });
 
-test("start over removes the session after a confirmation", async ({ page }) => {
-  await openApp(page);
-  await setup(page);
-  await page.locator("#attempt-0").fill("For n = 1 the claim holds.");
-  await page.getByRole("button", { name: "Session menu" }).click();
-  await page.getByRole("menuitem", { name: "Start over" }).click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Start over" }).click();
-  await page.waitForURL("**/task/saddle-a");
-  await page.goto("/");
-  await expect(page.getByRole("link", { name: /Find and classify the critical points/ })).toContainText("Start");
-});
-
-test("leaving goes to the list, a started exercise continues where it was, a refresh resets everything", async ({ page }) => {
+test("leaving goes to the welcome screen, and the study continues where it was", async ({ page }) => {
   await openApp(page);
   await setup(page);
   await page.locator("#attempt-0").fill("For n = 1 the claim holds.");
   await page.getByRole("button", { name: /Leave this exercise/ }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Exercises");
-  await page.getByRole("link", { name: /Find and classify the critical points/ }).click();
+  await page.getByRole("button", { name: /Continue the study/ }).click();
   await page.waitForURL("**/work");
   await expect(page.locator("#attempt-0")).toHaveValue("For n = 1 the claim holds.");
-  await page.reload();
-  await expect(page.getByRole("heading", { name: "How the tutor helps" })).toBeVisible();
-});
-
-test("each open-ended input has a test chip that fills it with sample text", async ({ page }) => {
-  await openApp(page);
-  await setup(page);
-  // The chip only appears while the input is focused
-  const chip = page.getByRole("button", { name: "Fill sample text: Second derivatives" });
-  await expect(chip).toBeHidden();
-  await page.locator("#attempt-1").click();
-  await expect(chip).toBeVisible();
-  await chip.click();
-  await expect(page.locator("#attempt-1")).not.toHaveValue("");
-  for (const [i, name] of [[0, "Critical points"], [2, "Classification"]] as const) {
-    await page.locator(`#attempt-${i}`).click();
-    await page.getByRole("button", { name: `Fill sample text: ${name}` }).click();
-  }
-
-  // Tutor chat: a question, a hint from the menu, and the two answers that unlock the next hint
-  const tutorChip = page.getByRole("button", { name: "Fill sample text: message to the tutor" });
-  await page.locator("#tutor-input").click();
-  await tutorChip.click();
-  await expect(page.locator("#tutor-input")).not.toHaveValue("");
-  await page.getByRole("button", { name: "Send to tutor" }).click();
-  await expect(page.getByText("Typing…")).toBeHidden({ timeout: 5000 });
-  await askForHint(page);
-  await expect(page.getByText("Hint 1", { exact: true })).toBeVisible();
-  for (let i = 0; i < 2; i++) {
-    await page.locator("#tutor-input").click();
-    await tutorChip.click();
-    await page.getByRole("button", { name: "Send to tutor" }).click();
-  }
-  await expect(page.getByText("Hint 2 is unlocked")).toBeVisible();
-
-  // Review, explain, revise, review again
-  await page.getByRole("button", { name: /Review my attempt/ }).click();
-  await expect(page.getByRole("heading", { name: "One step needs another look" })).toBeVisible({ timeout: 15000 });
-  await page.locator("#explanation").click();
-  await page.getByRole("button", { name: "Fill sample text: explanation" }).click();
-  await page.getByRole("button", { name: /Revise step 2/ }).click();
-  await page.waitForURL("**/work");
-  await page.locator("#attempt-1").click();
-  await page.getByRole("button", { name: "Fill sample text: Second derivatives" }).click();
-  await page.getByRole("button", { name: /Review my attempt/ }).click();
-  await expect(page.getByRole("heading", { name: "No issues found" })).toBeVisible({ timeout: 15000 });
 });
 
 test("empty review explains what is needed", async ({ page }) => {
@@ -299,16 +295,4 @@ test("an attribution label can be corrected from the reflection", async ({ page 
   await page.getByRole("menuitem", { name: /A mix of mine/ }).click();
   await expect(page.getByText(/You marked this as/)).toBeVisible();
   await expect(page.getByText("Mixed or not sure")).toBeVisible();
-});
-
-test("search animates on open and close", async ({ page }) => {
-  await openApp(page);
-  await page.keyboard.press("ControlOrMeta+k");
-  const dialog = page.locator('[data-slot="dialog-content"]');
-  await expect(dialog).toBeVisible();
-  await expect(dialog).not.toHaveCSS("animation-name", "none");
-  await page.keyboard.press("Escape");
-  await expect(dialog).toHaveAttribute("data-state", "closed");
-  await expect(dialog).not.toHaveCSS("animation-name", "none");
-  await expect(dialog).toBeHidden();
 });

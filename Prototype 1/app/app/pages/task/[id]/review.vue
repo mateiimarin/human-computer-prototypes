@@ -211,9 +211,7 @@ async function toReflection() {
                       <UiLabel for="explanation" class="font-display text-lg font-bold">Why does this step fail?</UiLabel>
                       <p id="explain-help" class="text-muted-foreground text-sm leading-relaxed">Explain the problem in your own words first. Then you fix the step yourself; the tutor won't write the fix.</p>
                     </div>
-                    <SampleInput label="explanation" class="pt-1" @fill="s.explainDraft = content.sampleAnswers.explanation">
                       <UiTextarea id="explanation" v-model="s.explainDraft" class="border-foreground/10 min-h-[110px] text-[16px]" placeholder="Write it in your own words. It isn't marked." aria-describedby="explain-help" />
-                    </SampleInput>
                     <div class="flex flex-wrap items-center gap-x-3 gap-y-2 pt-1">
                       <span id="confidence-label" class="text-muted-foreground text-sm font-medium">How sure are you?</span>
                       <div class="flex gap-1.5" role="radiogroup" aria-labelledby="confidence-label">

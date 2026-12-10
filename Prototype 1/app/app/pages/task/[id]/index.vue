@@ -18,7 +18,7 @@ function reopen() {
 <template>
   <div class="space-y-9">
     <NuxtLink to="/" class="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-sm font-semibold">
-      <ChevronLeft class="size-4" /> Exercises
+      <ChevronLeft class="size-4" /> Study overview
     </NuxtLink>
 
     <header class="space-y-2">
