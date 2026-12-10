@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { ArrowRight, BookOpenText, Compass, Lightbulb, Lock, Send, SearchCheck, Timer, Users } from "@lucide/vue";
+import { ArrowRight, BookOpenText, Compass, Lightbulb, Lock, Send, SearchCheck, Users } from "@lucide/vue";
 import { useIntervalFn } from "@vueuse/core";
-import { HINT_COOLDOWN_SECONDS } from "~/data/exercises";
 import type { TaskContent } from "~/data/types";
 import {
   answerQuestion,
@@ -11,7 +10,6 @@ import {
   displayOrigin,
   hasPendingQuestion,
   hasWork,
-  hintCooldownLeft,
   hintsLabel,
   isHintRequest,
   isQuestion,
@@ -56,24 +54,6 @@ const hintLine = computed(() => {
   if (left === 0) return `No hints left (${hintsLabel(s.value.budget)} used).`;
   return `Need a hint? Type “hint”. ${left} of ${hintsLabel(s.value.budget)} left.`;
 });
-
-/**
- * The wait after a hint: counted from the time stored in the session, so it survives a reload, and checked against
- * the wall clock, so a backgrounded tab can't stretch or skip it.
- */
-const now = ref(Date.now());
-useIntervalFn(() => (now.value = Date.now()), 250);
-const cooldownTotal = HINT_COOLDOWN_SECONDS * 1000;
-const cooldown = computed(() => (s.value.budget > 0 && remainingHints(s.value) > 0 ? hintCooldownLeft(s.value, now.value) : 0));
-const cooldownSeconds = computed(() => Math.ceil(cooldown.value / 1000));
-const readyNotice = ref("");
-watch(
-  () => cooldown.value > 0,
-  (waiting, was) => {
-    if (was && !waiting) readyNotice.value = `Hint ${s.value.revealedHints.length + 1} can be asked for now.`;
-    else if (waiting) readyNotice.value = "";
-  },
-);
 
 const request = computed({
   get: () => s.value.tutorDraft,
@@ -254,18 +234,7 @@ const quickClass = "bg-card hover:bg-foreground/5 inline-flex items-center gap-1
             <UiInputGroupButton type="submit" variant="default" size="icon-sm" class="rounded-full" aria-label="Send to tutor" :disabled="thinking"><Send /></UiInputGroupButton>
           </UiInputGroupAddon>
         </UiInputGroup>
-      <!-- The wait after a hint: a visible countdown in place of the hint line -->
-      <div v-if="cooldown > 0" class="bg-guidance text-guidance-foreground rounded-xl px-3 py-2" data-testid="hint-cooldown">
-        <p class="flex items-center gap-1.5 text-xs font-semibold">
-          <Timer class="size-3.5 shrink-0" />
-          <span>Next hint in <span class="tabular-nums">{{ cooldownSeconds }}s</span>. Keep working meanwhile.</span>
-        </p>
-        <div class="mt-1.5 h-1 overflow-hidden rounded-full bg-current/15" aria-hidden="true">
-          <div class="h-full rounded-full bg-current transition-[width] duration-300 ease-linear" :style="{ width: `${(1 - cooldown / cooldownTotal) * 100}%` }" />
-        </div>
-      </div>
-      <p v-else class="text-muted-foreground flex items-center gap-1.5 px-1 text-xs font-medium"><Lightbulb class="size-3" /> {{ hintLine }}</p>
-      <p class="sr-only" role="status" aria-live="polite">{{ readyNotice }}</p>
+      <p class="text-muted-foreground flex items-center gap-1.5 px-1 text-xs font-medium"><Lightbulb class="size-3" /> {{ hintLine }}</p>
       <p class="text-muted-foreground flex items-center gap-1.5 px-1 text-xs font-medium">
         <Lock class="size-3" /> The tutor won't give full answers
       </p>

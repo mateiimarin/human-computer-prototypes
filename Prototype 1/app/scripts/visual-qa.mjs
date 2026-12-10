@@ -47,9 +47,9 @@ for (const [label, width, height] of [["desktop", 1440, 900], ["phone", 390, 844
   await page.waitForTimeout(1200);
   await page.screenshot({ path: `${out}/${label}-work.png` });
   const steps = [
-    "$f_x=3x^2-3y=0$ and $f_y=3y^2-3x=0$ give $(0,0)$ and $(1,1)$.",
-    "$f_{xx}=6x$, $f_{yy}=6y$, $f_{xy}=-3$.",
-    "$D(0,0)=-9<0$: saddle. $D(1,1)=27>0$ with $f_{xx}>0$: local minimum.",
+    "$f'(x)=2x-6$.",
+    "$2x-6=0$ gives $x=3$.",
+    "$f''=2>0$, a minimum. $f(3)=-4$.",
   ];
   for (const [i, text] of steps.entries()) await page.locator(`#attempt-${i}`).fill(text);
   await page.locator("#attempt-1").click();

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Check, Lock, Timer } from "@lucide/vue";
-import { HINT_COOLDOWN_SECONDS, MAX_HINTS, PAUSE_SECONDS } from "~/data/exercises";
+import { MAX_HINTS, PAUSE_SECONDS } from "~/data/exercises";
 import { applyPolicy, hintsLabel } from "~/domain/session";
 import { toast } from "vue-sonner";
 
@@ -70,7 +70,7 @@ const consequences = computed(() => {
   return [
     `You can unlock up to ${n} hints, one at a time.`,
     used.value ? `${used.value} already used, so ${Math.max(0, n - used.value)} remain.` : `All ${n} are still available.`,
-    `Each hint still needs two short answers from you first, and there's a ${HINT_COOLDOWN_SECONDS}-second wait between hints.`,
+    "Each hint still needs two short answers from you first.",
   ];
 });
 const C = 2 * Math.PI * 26;
@@ -113,7 +113,7 @@ const C = 2 * Math.PI * 26;
             <span v-else class="font-display text-xl font-bold tabular-nums">{{ secondsLeft }}</span>
           </span>
           <span class="space-y-0.5">
-            <span class="font-display block text-lg font-bold">{{ ready ? "Ready" : "Wait a few seconds" }}</span>
+            <span class="font-display block text-lg font-bold">{{ ready ? "Ready" : `Wait ${PAUSE_SECONDS} seconds` }}</span>
             <span class="block text-[15px] leading-snug">
               {{ !pausing ? "Adding hints starts a 5-second countdown first. You can cancel at any time." : ready ? "You can apply the change now." : "Counting down. You can still cancel." }}
             </span>

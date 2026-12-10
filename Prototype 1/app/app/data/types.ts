@@ -60,8 +60,7 @@ export interface Exchange {
 /** One line of the tutor chat. Display only: contributions are derived from hints, exchanges and answers. */
 export interface ChatMessage {
   role: "you" | "tutor";
-  /** "wait": the tutor said the next hint isn't ready yet (the cooldown after a hint is still running). */
-  kind: "text" | "hint" | "question" | "wait";
+  kind: "text" | "hint" | "question";
   text: string;
   /** Hint number, for kind "hint". */
   hint?: number;
@@ -102,8 +101,6 @@ export interface Session {
   starterGuidance: boolean;
   blocks: Blocks;
   revealedHints: number[];
-  /** When the last hint was shown (ISO time): the next one waits HINT_COOLDOWN_SECONDS from here. */
-  lastHintAt?: string | null;
   gate: "hint" | "reasoning" | "recall";
   gateResponses: string[];
   exchanges: Exchange[];

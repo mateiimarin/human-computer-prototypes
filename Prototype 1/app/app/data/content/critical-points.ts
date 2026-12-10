@@ -1,28 +1,29 @@
 import type { TaskContent } from "../types";
 
 /**
- * What both study exercises share: the same three-step breakdown and the same test, so variants A and B differ
- * only in the function (and so in the answer), not in method or difficulty.
+ * What both study exercises share: the same three-step breakdown and the same method, so variants A and B differ
+ * only in the function (and so in the answer), not in method or difficulty. Short on purpose: a participant should
+ * be done in a few minutes.
  */
 export const secondDerivativeTest: string[] = [
-  "Second derivative test: at a critical point, let $D=f_{xx}f_{yy}-(f_{xy})^2$.",
-  "If $D>0$ and $f_{xx}>0$, it is a local minimum. If $D>0$ and $f_{xx}<0$, a local maximum. If $D<0$, a saddle point.",
+  "At a minimum or maximum of a smooth function, the derivative is zero: $f'(x)=0$.",
+  "Second derivative test: if $f''(x)>0$ there, it is a minimum. If $f''(x)<0$, a maximum.",
 ];
 
 export const classificationSteps: TaskContent["steps"] = [
   {
-    label: "Critical points",
-    scaffold: "Compute $f_x$ and $f_y$, set both to zero and solve the system.",
-    placeholder: "Compute both partial derivatives, set them to zero and solve…",
+    label: "Derivative",
+    scaffold: "Compute $f'(x)$.",
+    placeholder: "Differentiate f…",
   },
   {
-    label: "Second derivatives",
-    scaffold: "Compute $f_{xx}$, $f_{yy}$ and $f_{xy}$, and write $D$ as a function of $x$ and $y$.",
-    placeholder: "Differentiate again and write down D…",
+    label: "Critical point",
+    scaffold: "Set $f'(x)=0$ and solve for $x$.",
+    placeholder: "Set the derivative to zero and solve…",
   },
   {
-    label: "Classification",
-    scaffold: "Evaluate $D$ (and $f_{xx}$ if needed) at each critical point and classify it.",
-    placeholder: "Evaluate D at each critical point and say what kind it is…",
+    label: "Minimum or maximum",
+    scaffold: "Compute $f''(x)$, decide minimum or maximum, and find the value of $f$ there.",
+    placeholder: "Use the second derivative and write down the value…",
   },
 ];

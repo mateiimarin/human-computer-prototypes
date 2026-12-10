@@ -14,7 +14,6 @@ import type {
   TaskContent,
 } from "~/data/types";
 // Relative so the unit tests (plain Vitest, no Nuxt aliases) can load it
-import { HINT_COOLDOWN_SECONDS } from "../data/exercises";
 
 export const originLabels = {
   you: "You wrote",
@@ -66,7 +65,6 @@ export function createSession(taskId: string, defaults?: Defaults): Session {
     starterGuidance: defaults?.starterGuidance ?? true,
     blocks: ["", "", ""],
     revealedHints: [],
-    lastHintAt: null,
     gate: "hint",
     gateResponses: [],
     exchanges: [],
@@ -105,15 +103,6 @@ export function canRequestHint(s: Session) {
 
 export function remainingHints(s: Session) {
   return Math.max(0, s.budget - s.revealedHints.length);
-}
-
-/** Milliseconds until the next hint may be shown; 0 once the wait after the last hint is over. */
-export function hintCooldownLeft(s: Session, now = Date.now()) {
-  if (!s.lastHintAt) return 0;
-  const since = now - Date.parse(s.lastHintAt);
-  // A clock set backwards (or a bad timestamp) must not lock hints for good
-  if (!Number.isFinite(since) || since < 0) return 0;
-  return Math.max(0, HINT_COOLDOWN_SECONDS * 1000 - since);
 }
 
 export function hintsLabel(budget: number) {
@@ -177,11 +166,6 @@ export function requestHint(s: Session, content: TaskContent, now = Date.now()):
   if (hasPendingQuestion(s))
     return no(`Answer this first to unlock hint ${s.revealedHints.length + 1}: ${pendingQuestion(s, content)}`, "question");
   if (s.revealedHints.length >= content.hints.length) return no("There are no more hints for this exercise.");
-  const wait = hintCooldownLeft(s, now);
-  if (wait > 0) {
-    const secs = Math.ceil(wait / 1000);
-    return no(`Hint ${s.revealedHints.length + 1} will be ready in ${secs} ${secs === 1 ? "second" : "seconds"}. Keep working on your attempt until then.`, "wait");
-  }
   return s.revealedHints.length + 1;
 }
 
@@ -189,7 +173,6 @@ export function requestHint(s: Session, content: TaskContent, now = Date.now()):
 export function deliverHint(s: Session, content: TaskContent, n: number, text = content.hints[n - 1]!, now = Date.now()) {
   if (s.revealedHints.length !== n - 1 || !revealHint(s, content)) return;
   s.hintTexts[n - 1] = text;
-  s.lastHintAt = new Date(now).toISOString();
   tutorSay(s, { kind: "hint", hint: n, text });
   if (remainingHints(s) > 0)
     tutorSay(s, { kind: "question", text: `To unlock hint ${n + 1}: ${pendingQuestion(s, content)}` });
@@ -206,8 +189,6 @@ export function askForHint(s: Session, content: TaskContent, now = Date.now()) {
 export function answerQuestion(s: Session, content: TaskContent, text: string, now = Date.now()): boolean {
   if (!advanceGate(s, text)) return false;
   if (s.gate === "recall") tutorSay(s, { kind: "question", text: content.gateQuestion });
-  else if (hintCooldownLeft(s, now) > 0)
-    tutorSay(s, { kind: "text", text: `Hint ${s.revealedHints.length + 1} is unlocked. You can ask for it once the countdown below the chat runs out.` });
   else tutorSay(s, { kind: "text", text: `Hint ${s.revealedHints.length + 1} is unlocked. Ask for it whenever you like.` });
   return true;
 }
