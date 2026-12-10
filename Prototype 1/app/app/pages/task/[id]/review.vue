@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { AlertTriangle, ArrowLeft, ArrowRight, Check, CornerDownRight, Flag, Loader2, PencilLine, RotateCcw } from "@lucide/vue";
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, CornerDownRight, Flag, Lightbulb, Loader2, PencilLine, Repeat2, RotateCcw } from "@lucide/vue";
 import type { Confidence } from "~/data/types";
 import { discardFailedReview, explainIssue, failReview, hasOpenGap, isStale, latestReview, markRevised, reviewGap, reviewSupported } from "~/domain/session";
 
@@ -168,43 +168,63 @@ async function toReflection() {
                 <Check class="mt-0.5 size-4 shrink-0" :stroke-width="3" /> <span><RichText :text="supported[i] || content.supported[i]!" /></span>
               </p>
 
-              <div v-else class="bg-warning text-warning-foreground mt-4 space-y-4 rounded-2xl p-5 sm:p-6">
-                <div class="space-y-2">
-                  <p class="font-display text-2xl leading-tight font-bold text-balance"><RichText :text="gap.title" /></p>
-                  <p class="text-[16px] leading-relaxed"><RichText :text="gap.detail" /></p>
-                  <p v-if="r.outcome === 'repeat'" class="border-warning-foreground/40 border-l-4 pl-3 text-[15px] font-medium">{{ content.repeatNote }}</p>
-                  <p class="text-[16px] font-semibold italic"><RichText :text="gap.prompt" /></p>
+              <!-- The issue: a calm white card. Colour is kept to one small label; the text carries the hierarchy. -->
+              <article v-else aria-labelledby="gap-title" class="bg-card border-border shadow-small mt-5 overflow-hidden rounded-[var(--corner-card)] border">
+                <div class="space-y-5 p-4 sm:p-7">
+                  <div class="space-y-2.5">
+                    <p class="bg-warning text-warning-foreground inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold">
+                      <Repeat2 v-if="r.outcome === 'repeat'" class="size-3.5" />
+                      <Flag v-else class="size-3.5" />
+                      {{ r.outcome === "repeat" ? "Same issue as last time" : "Needs another look" }}
+                    </p>
+                    <h3 id="gap-title" class="font-display text-[1.375rem] leading-snug font-bold text-balance sm:text-2xl"><RichText :text="gap.title" /></h3>
+                    <p class="text-muted-foreground max-w-[62ch] text-[16px] leading-relaxed"><RichText :text="gap.detail" /></p>
+                    <p v-if="r.outcome === 'repeat'" class="text-muted-foreground max-w-[62ch] text-[15px] leading-relaxed">{{ content.repeatNote }}</p>
+                  </div>
+
+                  <div class="bg-guidance text-guidance-foreground flex items-start gap-3 rounded-2xl px-4 py-3.5">
+                    <Lightbulb class="mt-0.5 size-[18px] shrink-0" />
+                    <div class="space-y-0.5">
+                      <p class="text-xs font-semibold tracking-wide uppercase opacity-80">Think about</p>
+                      <p class="text-[16px] leading-relaxed font-medium"><RichText :text="gap.prompt" /></p>
+                    </div>
+                  </div>
+
+                  <UiCollapsible v-if="r.outcome === 'repeat' && earlier" class="text-sm">
+                    <UiCollapsibleTrigger class="text-muted-foreground hover:text-foreground font-semibold underline underline-offset-4">Your earlier explanation</UiCollapsibleTrigger>
+                    <UiCollapsibleContent><blockquote class="border-border text-muted-foreground mt-2 border-l-2 pl-3 leading-relaxed">{{ earlier.explanation }}</blockquote></UiCollapsibleContent>
+                  </UiCollapsible>
                 </div>
 
-                <UiCollapsible v-if="r.outcome === 'repeat' && earlier" class="text-sm">
-                  <UiCollapsibleTrigger class="font-semibold underline underline-offset-4">Your earlier explanation</UiCollapsibleTrigger>
-                  <UiCollapsibleContent><blockquote class="border-warning-foreground/30 mt-2 border-l-4 pl-3 leading-relaxed">{{ earlier.explanation }}</blockquote></UiCollapsibleContent>
-                </UiCollapsible>
-
                 <!-- Explain first, then revise -->
-                <div class="border-warning-foreground/20 space-y-2.5 border-t pt-4">
+                <div class="bg-muted/50 border-border space-y-3 border-t p-4 sm:px-7 sm:py-6">
                   <template v-if="r.explained">
-                    <p class="flex items-center gap-2 text-sm font-bold"><Check class="size-4" :stroke-width="3" /> Your explanation</p>
+                    <p class="text-forest flex items-center gap-2 text-sm font-semibold"><Check class="size-4" :stroke-width="3" /> Your explanation</p>
                     <p class="text-[16px] leading-relaxed">{{ r.explanation }}</p>
-                    <p v-if="r.confidence" class="text-sm font-semibold opacity-85">How sure: {{ confidenceOptions.find((c) => c.value === r.confidence)?.label }}</p>
-                    <button class="text-sm font-bold underline underline-offset-4" @click="editExplanation">Edit</button>
+                    <div class="flex items-center gap-3 text-sm">
+                      <span v-if="r.confidence" class="text-muted-foreground">How sure: <span class="text-foreground font-semibold">{{ confidenceOptions.find((c) => c.value === r.confidence)?.label }}</span></span>
+                      <button class="text-muted-foreground hover:text-foreground font-semibold underline underline-offset-4" @click="editExplanation">Edit</button>
+                    </div>
                   </template>
                   <template v-else>
-                    <UiLabel for="explanation" class="font-display text-lg font-bold">Why does this step fail?</UiLabel>
+                    <div class="space-y-1">
+                      <UiLabel for="explanation" class="font-display text-lg font-bold">Why does this step fail?</UiLabel>
+                      <p id="explain-help" class="text-muted-foreground text-sm leading-relaxed">Explain the problem in your own words first. Then you fix the step yourself; the tutor won't write the fix.</p>
+                    </div>
                     <SampleInput label="explanation" class="pt-1" @fill="s.explainDraft = content.sampleAnswers.explanation">
-                      <UiTextarea id="explanation" v-model="s.explainDraft" class="bg-card text-foreground min-h-[110px] text-[16px]" placeholder="Write it in your own words. It isn't marked." aria-describedby="explain-help" />
+                      <UiTextarea id="explanation" v-model="s.explainDraft" class="border-foreground/10 min-h-[110px] text-[16px]" placeholder="Write it in your own words. It isn't marked." aria-describedby="explain-help" />
                     </SampleInput>
-                    <div class="flex items-center gap-2.5 pt-1">
-                      <span class="text-sm font-semibold">How sure are you?</span>
-                      <div class="flex gap-1.5" role="radiogroup" aria-label="How sure are you about this explanation">
+                    <div class="flex flex-wrap items-center gap-x-3 gap-y-2 pt-1">
+                      <span id="confidence-label" class="text-muted-foreground text-sm font-medium">How sure are you?</span>
+                      <div class="flex gap-1.5" role="radiogroup" aria-labelledby="confidence-label">
                         <button
                           v-for="c in confidenceOptions"
                           :key="c.value"
                           type="button"
                           role="radio"
                           :aria-checked="s.explainConfidenceDraft === c.value"
-                          class="rounded-full border-2 px-3 py-1 text-sm font-semibold transition-colors"
-                          :class="s.explainConfidenceDraft === c.value ? 'border-warning-foreground bg-warning-foreground text-warning' : 'border-warning-foreground/30 hover:border-warning-foreground/60'"
+                          class="rounded-full border px-3.5 py-1 text-sm font-semibold transition-colors"
+                          :class="s.explainConfidenceDraft === c.value ? 'border-foreground bg-foreground text-background' : 'border-foreground/15 bg-card text-muted-foreground hover:border-foreground/35 hover:text-foreground'"
                           @click="s.explainConfidenceDraft = s.explainConfidenceDraft === c.value ? null : c.value"
                         >
                           {{ c.label }}
@@ -212,10 +232,11 @@ async function toReflection() {
                       </div>
                     </div>
                   </template>
-                  <p id="explain-help" class="text-sm opacity-85">Explain the problem first. Then fix the step yourself; the tutor won't write the fix.</p>
+                  <div class="pt-1">
+                    <button type="button" class="text-muted-foreground hover:text-foreground text-sm underline-offset-4 hover:underline" @click="finishOpen = true">Skip: finish with this issue open</button>
+                  </div>
                 </div>
-                <UiButton variant="link" class="text-warning-foreground h-auto p-0 text-sm" @click="finishOpen = true">Skip: finish with this issue open</UiButton>
-              </div>
+              </article>
               </div>
             </li>
           </ol>
