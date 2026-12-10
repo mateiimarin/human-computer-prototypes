@@ -18,6 +18,8 @@ async function setup(page: Page, hints = 3) {
   await page.getByRole("button", { name: "Start", exact: true }).click();
   await page.waitForURL("**/setup");
   if (hints === 0) await page.getByRole("slider").press("Home");
+  // One page per question, then the plan
+  for (let i = 0; i < 3; i++) await page.getByRole("button", { name: /Continue/ }).click();
   await page.getByRole("button", { name: /Start working/ }).click();
   await page.waitForURL("**/work");
 }
@@ -57,19 +59,37 @@ test("opens on the list of exercises", async ({ page }) => {
     await expect(page.getByRole("link", { name: new RegExp(t) })).toBeVisible();
 });
 
-test("set-up is one screen and its summary follows the choices", async ({ page }) => {
+test("set-up asks one question per page, then shows a plan that follows the choices", async ({ page }) => {
   await page.goto("/task/t1/setup");
-  await expect(page.getByText("Up to 3 hints")).toBeVisible();
+  const next = page.getByRole("button", { name: /Continue/ });
+  await expect(page.getByText("Question 1 of 3")).toBeVisible();
+  await expect(page.getByText("Balanced.")).toBeVisible();
   await page.getByRole("slider").press("ArrowRight");
-  await expect(page.getByText("Up to 4 hints")).toBeVisible();
+  await expect(page.getByText("Extra support.")).toBeVisible();
   await page.getByRole("slider").press("Home");
-  await expect(page.getByText("No hints").first()).toBeVisible();
+  await expect(page.getByText("Questions only.")).toBeVisible();
+  await next.click();
+  await expect(page.getByRole("heading", { name: "When you don't know how to start" })).toBeVisible();
+  await next.click();
+  await expect(page.getByRole("heading", { name: "How do you want to begin?" })).toBeVisible();
   // Guided steps without hints is a conflict that has to be resolved, not silently changed
   await page.locator("#start-scaffold").click({ force: true });
   await expect(page.getByText("Guided steps need hints")).toBeVisible();
-  await expect(page.getByRole("button", { name: /Start working/ })).toBeDisabled();
+  await expect(next).toBeDisabled();
   await page.getByRole("button", { name: /Allow 3 hints/ }).click();
-  await expect(page.getByRole("button", { name: /Start working/ })).toBeEnabled();
+  await expect(next).toBeEnabled();
+  await next.click();
+  await expect(page.getByText("Ready to start")).toBeVisible();
+  await expect(page.getByText("Up to 3 hints")).toBeVisible();
+  await expect(page.getByText("Guided steps", { exact: true })).toBeVisible();
+  // Browser back and the plan's Change links both return to a question, with the answers kept
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "How do you want to begin?" })).toBeVisible();
+  await expect(page.locator("#start-scaffold")).toHaveAttribute("data-state", "checked");
+  await next.click();
+  await page.getByRole("button", { name: "Change: How many hints do you want?" }).click();
+  await expect(page.getByText("Question 1 of 3")).toBeVisible();
+  await expect(page.getByRole("slider")).toHaveAttribute("aria-valuenow", "3");
 });
 
 test("independent attempt: review, revise, reflect and finish", async ({ page }) => {

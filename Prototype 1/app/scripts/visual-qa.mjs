@@ -36,6 +36,9 @@ for (const [label, width, height] of [["desktop", 1440, 900], ["phone", 390, 844
   await page.goto(`${base}/task/t1/setup`);
   await page.waitForTimeout(1000);
   await page.screenshot({ path: `${out}/${label}-setup.png` });
+  for (let i = 0; i < 3; i++) await page.getByRole("button", { name: /Continue/ }).click();
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: `${out}/${label}-setup-plan.png` });
   await page.getByRole("button", { name: /Start working/ }).click();
   await page.waitForURL("**/work");
   await page.waitForTimeout(1200);
