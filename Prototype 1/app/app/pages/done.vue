@@ -82,18 +82,15 @@ const button =
     <Reveal as="p" :y="6" class="text-xs font-medium tracking-[0.18em] text-neutral-400 uppercase">User study · Complete</Reveal>
     <Reveal as="h1" :delay="0.05" class="mt-5 text-[2.5rem] leading-[1.08] font-semibold text-balance text-neutral-950 sm:text-5xl">Thank you for taking part.</Reveal>
     <Reveal as="p" :delay="0.1" class="mt-6 text-lg leading-relaxed text-neutral-600">
-      Two last things, and you're done.
+      Two last steps.
     </Reveal>
 
     <Reveal :delay="0.16" as="section" aria-labelledby="send" class="mt-14 border-t border-neutral-200 pt-6">
       <div class="grid grid-cols-[2rem_minmax(0,1fr)] gap-x-3">
         <span class="pt-1 text-sm text-neutral-400 tabular-nums">01</span>
         <div>
-          <h2 id="send" class="text-[17px] font-medium text-neutral-950">Send your data to the person who invited you</h2>
-          <p class="mt-2 text-[15px] leading-relaxed text-neutral-500">
-            It's a record of how you used the app: timings, hints, questions and what you wrote. It isn't stored anywhere else, so please copy it or
-            download it and send it to them, for example by email or chat.
-          </p>
+          <h2 id="send" class="text-[17px] font-medium text-neutral-950">Send your data to whoever invited you</h2>
+          <p class="mt-2 text-[15px] leading-relaxed text-neutral-500">It isn't saved anywhere else.</p>
           <div class="mt-6 flex flex-wrap gap-3">
             <button type="button" :class="[button, 'bg-neutral-950 text-white hover:bg-neutral-800']" @click="copy">
               <Check v-if="copied" class="size-4" /><Copy v-else class="size-4" /> {{ copied ? "Copied" : "Copy data" }}
@@ -125,8 +122,7 @@ const button =
         <div>
           <h2 id="form" class="text-[17px] font-medium text-neutral-950">Fill in the questionnaire</h2>
           <p class="mt-2 text-[15px] leading-relaxed text-neutral-500">
-            {{ GOOGLE_FORM_URL ? "A short Google Form about your experience." : "Use the Google Form link you were sent." }}
-            When it asks for your participant code, enter:
+            Enter this code when the form asks for it:
           </p>
           <p class="mt-4 inline-flex items-center gap-3 rounded-xl border border-neutral-200 px-4 py-2.5">
             <span class="text-xs tracking-[0.14em] text-neutral-400 uppercase">Code</span>
