@@ -20,10 +20,10 @@ const stats = computed(() =>
     // "Revised" entries are still the student's own writing, so they count in the same tile; their
     // per-entry tag below still discloses that tutor feedback was involved (fixes the "You wrote"
     // over-credit the heuristic evaluation flagged).
-    { key: "you", label: originLabels.you, hint: "Steps, answers and explanations", value: count("you") + count("revised"), dot: "bg-forest" },
-    { key: "prompted", label: originLabels.prompted, hint: "Questions the tutor asked you", value: count("prompted"), dot: "bg-iris" },
-    { key: "supplied", label: originLabels.supplied, hint: "Hints you unlocked", value: count("supplied"), dot: "bg-coral" },
-    { key: "mixed", label: "Mixed or not sure", hint: "Entries you relabelled", value: count("mixed") + count("unclear"), dot: "bg-sun-deep" },
+    { key: "you", label: originLabels.you, hint: "Steps and explanations", value: count("you") + count("revised"), dot: "bg-forest" },
+    { key: "prompted", label: originLabels.prompted, hint: "Questions to you", value: count("prompted"), dot: "bg-iris" },
+    { key: "supplied", label: originLabels.supplied, hint: "Hints unlocked", value: count("supplied"), dot: "bg-coral" },
+    { key: "mixed", label: "Mixed or not sure", hint: "Relabelled by you", value: count("mixed") + count("unclear"), dot: "bg-sun-deep" },
   ].filter((x) => x.key !== "mixed" || x.value > 0),
 );
 const dotClass = (o: DisplayOrigin) =>
@@ -43,7 +43,7 @@ const choiceLabel = (v: string | undefined) => relabelChoices.find((c) => c.valu
         </Reveal>
       </div>
       <p id="summary" class="text-muted-foreground max-w-xl text-[17px] leading-relaxed">
-        Across {{ attempts }} {{ attempts === 1 ? "attempt" : "attempts" }}<template v-if="hintsUsed"> and {{ hintsUsed }} {{ hintsUsed === 1 ? "hint" : "hints" }}</template>. This only records who wrote what. It does not measure what you understand.
+        Across {{ attempts }} {{ attempts === 1 ? "attempt" : "attempts" }}<template v-if="hintsUsed"> and {{ hintsUsed }} {{ hintsUsed === 1 ? "hint" : "hints" }}</template>. This shows who wrote what, not what you understand.
       </p>
     </section>
 
@@ -59,7 +59,7 @@ const choiceLabel = (v: string | undefined) => relabelChoices.find((c) => c.valu
 
     <!-- Evidence -->
     <section aria-labelledby="evidence">
-      <h2 id="evidence" class="font-display mb-5 text-3xl font-bold">Everything in this exercise</h2>
+      <h2 id="evidence" class="font-display mb-5 text-2xl font-bold">History</h2>
 
       <ol class="relative">
         <li v-for="(c, i) in contributions" :key="c.id" class="group relative grid grid-cols-[28px_minmax(0,1fr)] gap-x-4">
@@ -67,7 +67,7 @@ const choiceLabel = (v: string | undefined) => relabelChoices.find((c) => c.valu
             <span :class="['size-3.5 rounded-full ring-4 ring-background', dotClass(origin(c))]" />
             <span v-if="i < contributions.length - 1" class="bg-foreground/12 mt-1 w-0.5 flex-1" aria-hidden="true" />
           </div>
-          <Reveal :index="i" :delay="0.05" :y="10" class="pb-8">
+          <Reveal :index="i" :delay="0.05" :y="10" class="pb-6">
             <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
               <Tag :kind="origin(c)">{{ originLabels[origin(c)] }}</Tag>
               <h3 class="font-display text-lg font-bold">{{ c.title }}</h3>

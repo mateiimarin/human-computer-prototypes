@@ -49,10 +49,10 @@ const checkStep = computed(() => {
 
 /** Replaces the hint button: one line on how to get a hint and how many are left. */
 const hintLine = computed(() => {
-  if (s.value.budget === 0) return "Hints are off for this exercise.";
+  if (s.value.budget === 0) return "Hints are off. The tutor won't give full answers.";
   const left = remainingHints(s.value);
-  if (left === 0) return `No hints left (${hintsLabel(s.value.budget)} used).`;
-  return `Need a hint? Type “hint”. ${left} of ${hintsLabel(s.value.budget)} left.`;
+  if (left === 0) return "No hints left. The tutor won't give full answers.";
+  return `Type “hint” for a hint · ${left} of ${hintsLabel(s.value.budget)} left`;
 });
 
 const request = computed({
@@ -151,7 +151,7 @@ const quickClass = "bg-card hover:bg-foreground/5 inline-flex items-center gap-1
         <Users class="text-iris size-4" /> Who thought it? <span class="text-muted-foreground font-medium">{{ entries.length }}</span>
       </h2>
       <div class="min-h-0 flex-1 overflow-y-auto px-5 pb-4">
-        <p v-if="!entries.length" class="text-muted-foreground text-sm leading-relaxed">Nothing yet. Steps you write, hints and tutor questions appear here, with who they came from.</p>
+        <p v-if="!entries.length" class="text-muted-foreground text-sm leading-relaxed">Nothing yet. Your steps, hints and tutor questions appear here.</p>
         <ol v-else>
           <li v-for="(c, i) in entries" :key="c.id" class="grid grid-cols-[12px_minmax(0,1fr)] gap-x-3">
             <div class="flex flex-col items-center pt-1.5">
@@ -175,7 +175,7 @@ const quickClass = "bg-card hover:bg-foreground/5 inline-flex items-center gap-1
     <h2 class="border-foreground/8 mx-5 flex flex-none items-center gap-2 border-b pt-4 pb-2 text-sm font-bold" :class="sheet && !variant.whoThoughtIt ? 'mr-14 pt-5' : ''">Tutor</h2>
     <div ref="scroller" class="min-h-0 flex-1 overflow-y-auto px-5 pt-3 pb-4" aria-live="polite" aria-label="Chat with the tutor">
       <p v-if="!s.chat.length" class="text-muted-foreground text-[15px] leading-relaxed">
-        Say what you tried or where you're stuck, or use a quick action below. The tutor replies with a question, not the answer.
+        Tell the tutor what you tried or where you're stuck. It replies with questions, not answers.
       </p>
 
       <UiMessageGroup class="gap-4">
@@ -213,8 +213,8 @@ const quickClass = "bg-card hover:bg-foreground/5 inline-flex items-center gap-1
       <button type="button" :class="quickClass" :disabled="thinking || !hasWork(s)" :title="hasWork(s) ? '' : 'Write a step first'" @click="quick('check')">
         <SearchCheck class="size-3.5" /> Check my step<span v-if="checkStep !== null" class="text-muted-foreground">&nbsp;{{ checkStep + 1 }}</span>
       </button>
-      <button type="button" :class="quickClass" :disabled="thinking" @click="quick('start')"><Compass class="size-3.5" /> I don't know where to start</button>
-      <button type="button" :class="quickClass" :disabled="thinking" @click="quick('notation')"><BookOpenText class="size-3.5" /> Explain this notation</button>
+      <button type="button" :class="quickClass" :disabled="thinking" @click="quick('start')"><Compass class="size-3.5" /> Where do I start?</button>
+      <button type="button" :class="quickClass" :disabled="thinking" @click="quick('notation')"><BookOpenText class="size-3.5" /> Explain notation</button>
     </div>
 
     <!-- Composer -->
@@ -235,9 +235,6 @@ const quickClass = "bg-card hover:bg-foreground/5 inline-flex items-center gap-1
           </UiInputGroupAddon>
         </UiInputGroup>
       <p class="text-muted-foreground flex items-center gap-1.5 px-1 text-xs font-medium"><Lightbulb class="size-3" /> {{ hintLine }}</p>
-      <p class="text-muted-foreground flex items-center gap-1.5 px-1 text-xs font-medium">
-        <Lock class="size-3" /> The tutor won't give full answers
-      </p>
     </form>
   </div>
 </template>

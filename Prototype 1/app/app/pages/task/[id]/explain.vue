@@ -36,19 +36,19 @@ async function submit() {
 <template>
   <div v-if="s && content" class="mx-auto w-full max-w-[680px] px-5 pt-8 pb-24 sm:pt-14">
     <header class="space-y-3">
-      <p class="text-muted-foreground text-sm font-semibold">{{ task.title }} · Explain it back</p>
+      <p class="text-muted-foreground text-sm font-semibold">Explain it back</p>
       <h1 class="font-display text-[2.2rem] leading-[1.05] font-bold text-balance sm:text-5xl">Explain your approach</h1>
       <p class="text-muted-foreground flex items-start gap-2 text-lg leading-snug">
         <EyeOff class="mt-1 size-5 shrink-0" />
-        <span>This is optional. Your attempt, the tutor chat and hints are hidden here. Write the approach in your own words, without looking back.</span>
+        <span>Optional. Your attempt, chat and hints are hidden. Explain it from memory.</span>
       </p>
     </header>
 
     <div v-if="!submitted" class="mt-9 space-y-4">
       <UiLabel for="explain-back" class="font-display text-lg font-bold">What is the approach, and why does it work?</UiLabel>
-        <UiTextarea id="explain-back" v-model="s.explainBackDraft" :disabled="checking" class="bg-card min-h-[160px] text-[16px]" placeholder="Describe the steps and why each one holds, from memory." />
+        <UiTextarea id="explain-back" v-model="s.explainBackDraft" :disabled="checking" class="bg-card min-h-[160px] text-[16px]" placeholder="The steps, and why each one holds." />
       <p v-if="error" role="alert" class="bg-warning text-warning-foreground flex items-start gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium">
-        <AlertTriangle class="mt-0.5 size-4 shrink-0" /> <span>The feedback couldn't be written. {{ error }} Your explanation is kept; try again.</span>
+        <AlertTriangle class="mt-0.5 size-4 shrink-0" /> <span>The feedback couldn't be written. {{ error }} Your text is kept.</span>
       </p>
       <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
         <UiButton variant="link" class="h-auto p-0 text-sm" @click="navigateTo(`/task/${id}/reflect`)">Skip this check</UiButton>
@@ -77,7 +77,7 @@ async function submit() {
         <p class="text-[15px] leading-relaxed"><RichText :text="feedback.gap.detail" /></p>
       </section>
 
-      <p class="text-muted-foreground text-sm leading-relaxed">This records whether you could restate the approach on your own. It isn't a grade, and the concepts above are now marked "shown without help".</p>
+      <p class="text-muted-foreground text-sm leading-relaxed">Not a grade. Your concepts now count as "shown without help".</p>
 
       <UiButton size="xl" @click="navigateTo(`/task/${id}/reflect`)">Back to reflection <ArrowRight /></UiButton>
     </div>

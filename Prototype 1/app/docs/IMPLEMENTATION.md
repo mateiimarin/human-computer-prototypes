@@ -44,7 +44,7 @@ and reflect redirect to work until something has been submitted). Unknown exerci
   error with "Try again", and is discarded when the student leaves it (`discardFailedReview`), so the same attempt can
   be submitted again. The AI's problem lives on the review (`review.gap`, `review.supported`).
 - Work-page layout follows the Milestone 3 optimization: "Who thought it?" stacked at the top of the tutor sidebar,
-  quick actions ("Check my step", "I don't know where to start", "Explain this notation") above the chat input, no
+  quick actions ("Check my step", "Where do I start?", "Explain notation") above the chat input, no
   hint button, "% done by me" (`shareByYou`) in the header, no timer. The sidebar is open by default on laptop width.
 - `lib/variants.ts` defines the variants; `plugins/variant.client.ts` reads `?variant=a|b` and keeps it in
   `localStorage`; `useVariant()` exposes it. Variant B hides "Who thought it?" in the sidebar and on Reflect.

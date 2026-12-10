@@ -59,7 +59,7 @@ for (const [label, width, height] of [["desktop", 1440, 900], ["phone", 390, 844
   await page.waitForURL("**/review");
   await page.waitForTimeout(5200);
   await page.screenshot({ path: `${out}/${label}-review.png` });
-  await page.getByRole("button", { name: /finish with this issue open/i }).click();
+  await page.getByRole("button", { name: "Finish anyway" }).click();
   await page.getByRole("button", { name: /Continue to reflection/ }).click();
   await page.waitForURL("**/reflect");
   await page.waitForTimeout(2000);

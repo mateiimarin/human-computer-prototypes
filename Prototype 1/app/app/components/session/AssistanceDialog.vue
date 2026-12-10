@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Check, Lock, Timer } from "@lucide/vue";
+import { Check, Timer } from "@lucide/vue";
 import { MAX_HINTS, PAUSE_SECONDS } from "~/data/exercises";
 import { applyPolicy, hintsLabel } from "~/domain/session";
 import { toast } from "vue-sonner";
@@ -58,20 +58,14 @@ function apply() {
   if (increase.value && !ready.value) return;
   applyPolicy(s.value, target.value);
   open.value = false;
-  toast.success(`Now ${hintsLabel(s.value.budget).toLowerCase()}`, {
-    description: "Your attempt and the hints you've seen are kept.",
-  });
+  toast.success(`Now ${hintsLabel(s.value.budget).toLowerCase()}`);
 }
-const consequences = computed(() => {
-  if (!s.value) return [];
+/** One line on what the change means. */
+const consequence = computed(() => {
+  if (!s.value) return "";
   const n = target.value;
-  const seen = used.value ? `The ${used.value} hint${used.value === 1 ? "" : "s"} you've seen stay visible.` : "";
-  if (n === 0) return ["Hints are switched off. The tutor only asks questions.", seen].filter(Boolean);
-  return [
-    `You can unlock up to ${n} hints, one at a time.`,
-    used.value ? `${used.value} already used, so ${Math.max(0, n - used.value)} remain.` : `All ${n} are still available.`,
-    "Each hint still needs two short answers from you first.",
-  ];
+  if (n === 0) return "Hints off. The tutor only asks questions.";
+  return `${Math.max(0, n - used.value)} of ${n} left after this change.`;
 });
 const C = 2 * Math.PI * 26;
 </script>
@@ -82,7 +76,7 @@ const C = 2 * Math.PI * 26;
       <UiDialogHeader class="space-y-2 text-left">
         <UiDialogTitle class="font-display text-3xl font-bold">Change hints</UiDialogTitle>
         <UiDialogDescription class="text-base">
-          Currently: <strong class="text-foreground">{{ s ? hintsLabel(s.budget) : "" }}</strong>. Your attempt and the hints you've seen are kept.
+          Now: <strong class="text-foreground">{{ s ? hintsLabel(s.budget) : "" }}</strong>. Your work and the hints you've seen are kept.
         </UiDialogDescription>
       </UiDialogHeader>
 
@@ -95,10 +89,7 @@ const C = 2 * Math.PI * 26;
         <UiSlider v-model="value" :min="0" :lowest="Math.min(used, MAX_HINTS)" :max="MAX_HINTS" :step="1" label="Number of hints" marks class="py-2" />
       </div>
 
-      <ul v-if="changed" class="text-muted-foreground space-y-1.5 text-[15px]">
-        <li v-for="c in consequences" :key="c" class="flex items-start gap-2.5"><Check class="text-foreground mt-0.5 size-4 shrink-0" /> {{ c }}</li>
-      </ul>
-      <p class="text-muted-foreground flex items-center gap-2.5 text-[15px]"><Lock class="size-4 shrink-0" /> The tutor still won't give full answers.</p>
+      <p v-if="changed" class="text-muted-foreground text-[15px]">{{ consequence }}</p>
 
       <!-- Deliberate pause -->
       <Transition enter-active-class="transition-all duration-400 ease-out" enter-from-class="scale-95 opacity-0">
@@ -115,7 +106,7 @@ const C = 2 * Math.PI * 26;
           <span class="space-y-0.5">
             <span class="font-display block text-lg font-bold">{{ ready ? "Ready" : `Wait ${PAUSE_SECONDS} seconds` }}</span>
             <span class="block text-[15px] leading-snug">
-              {{ !pausing ? `Adding hints starts a ${PAUSE_SECONDS}-second countdown first. You can cancel at any time.` : ready ? "You can apply the change now." : "Counting down. You can still cancel." }}
+              {{ !pausing ? `Adding hints needs a ${PAUSE_SECONDS}-second wait. You can cancel.` : ready ? "You can apply the change now." : "Counting down. You can still cancel." }}
             </span>
           </span>
         </div>
