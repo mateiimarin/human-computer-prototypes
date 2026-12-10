@@ -21,3 +21,6 @@ export const defaults: Defaults = {
 
 /** Length of the pause before more help is granted. */
 export const PAUSE_SECONDS = 5;
+
+/** How long the student waits after one hint before the next one can be had. */
+export const HINT_COOLDOWN_SECONDS = 20;

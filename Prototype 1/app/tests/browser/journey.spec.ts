@@ -181,6 +181,7 @@ test("empty review explains what is needed", async ({ page }) => {
 });
 
 test("hints come from the chat, one question unlocks the next, answers stay locked", async ({ page }) => {
+  await page.clock.install(); // the 20-second wait between hints is skipped with the clock below
   await openApp(page);
   await setup(page);
   await expect(page.getByText("3 of 3 hints left")).toBeVisible();
@@ -201,6 +202,15 @@ test("hints come from the chat, one question unlocks the next, answers stay lock
   await page.locator("#tutor-input").fill("It assumes the claim for k.");
   await page.keyboard.press("Enter");
   await expect(page.getByText("Hint 2 is unlocked")).toBeVisible();
+
+  // Then a 20-second wait after the last hint, with a countdown; asking early uses nothing
+  await expect(page.getByTestId("hint-cooldown")).toContainText(/Next hint in \d+s/);
+  await page.locator("#tutor-input").fill("hint please");
+  await page.keyboard.press("Enter");
+  await expect(page.getByText(/Hint 2 will be ready in \d+ seconds?/)).toBeVisible();
+  await expect(page.getByText("2 of 3 hints left")).toBeVisible();
+  await page.clock.fastForward("00:21");
+  await expect(page.getByTestId("hint-cooldown")).toBeHidden();
   await page.locator("#tutor-input").fill("hint please");
   await page.keyboard.press("Enter");
   await expect(page.getByText("1 of 3 hints left")).toBeVisible();
