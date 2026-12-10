@@ -5,10 +5,7 @@ import type { TaskContent } from "../types";
  * only in the function (and so in the answer), not in method or difficulty. Short on purpose: a participant should
  * be done in a few minutes.
  */
-export const secondDerivativeTest: string[] = [
-  "At a minimum or maximum of a smooth function, the derivative is zero: $f'(x)=0$.",
-  "Second derivative test: if $f''(x)>0$ there, it is a minimum. If $f''(x)<0$, a maximum.",
-];
+export const secondDerivativeTest: string[] = [];
 
 export const classificationSteps: TaskContent["steps"] = [
   {

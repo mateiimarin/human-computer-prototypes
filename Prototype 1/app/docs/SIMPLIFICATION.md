@@ -66,7 +66,7 @@ reviewer need it to judge the flow? Kept, simplified, or removed. Rules G35–G4
 | Points to revisit / gap | Still open / problem, issue |
 | You introduced · Tutor prompted · Tutor supplied | You wrote · Tutor asked · Tutor gave a hint |
 | Questions only / Questions and hints | Number of hints (0–5) |
-| Take a moment first | Wait a few seconds (adding hints starts a 5-second countdown) |
+| Take a moment first | Wait a few seconds (adding hints starts a 20-second countdown) |
 | Pick up where you left off, Worth another look, Recent sessions | removed |
 
 The interface says "exercise"; code and routes keep `task`.

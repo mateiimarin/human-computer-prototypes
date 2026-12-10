@@ -115,7 +115,7 @@ const C = 2 * Math.PI * 26;
           <span class="space-y-0.5">
             <span class="font-display block text-lg font-bold">{{ ready ? "Ready" : `Wait ${PAUSE_SECONDS} seconds` }}</span>
             <span class="block text-[15px] leading-snug">
-              {{ !pausing ? "Adding hints starts a 5-second countdown first. You can cancel at any time." : ready ? "You can apply the change now." : "Counting down. You can still cancel." }}
+              {{ !pausing ? `Adding hints starts a ${PAUSE_SECONDS}-second countdown first. You can cancel at any time.` : ready ? "You can apply the change now." : "Counting down. You can still cancel." }}
             </span>
           </span>
         </div>

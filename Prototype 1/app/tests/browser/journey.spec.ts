@@ -288,3 +288,24 @@ test("an attribution label can be corrected from the reflection", async ({ page 
   await expect(page.getByText(/You marked this as/)).toBeVisible();
   await expect(page.getByText("Mixed or not sure")).toBeVisible();
 });
+
+test("the set-up choices are the starting state: step hints on, and the tutor's starter question shown", async ({ page }) => {
+  await openApp(page);
+  await page.getByRole("button", { name: "Start", exact: true }).click();
+  await page.waitForURL("**/setup");
+  const next = page.getByRole("button", { name: /Continue/ });
+  await next.click(); // hints
+  await next.click(); // starter question: default is "Show me a starter question"
+  await page.locator("#start-scaffold").click({ force: true });
+  await next.click();
+  await page.getByRole("button", { name: /Start working/ }).click();
+  await page.waitForURL("**/work");
+  await expect(page.getByRole("switch", { name: "Show step hints" })).toBeChecked();
+  await expect(page.getByText("What has to be true of the derivative at a minimum?").first()).toBeVisible();
+});
+
+test("a blank start leaves the step hints off", async ({ page }) => {
+  await openApp(page);
+  await setup(page);
+  await expect(page.getByRole("switch", { name: "Show step hints" })).not.toBeChecked();
+});
