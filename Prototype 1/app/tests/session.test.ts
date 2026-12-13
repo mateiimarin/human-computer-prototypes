@@ -32,13 +32,12 @@ import {
   submitReview,
   tutorReply,
 } from "../app/domain/session";
-import { parseVariant } from "../app/lib/variants";
 
-const content = contents["saddle-a"]!;
+const content = contents.t1!;
 
 describe("hints in the chat", () => {
   it("refuses a hint before anything is written, and explains why", () => {
-    const s = createSession("saddle-a");
+    const s = createSession("t1");
     expect(canRequestHint(s)).toBe(false);
     askForHint(s, content);
     expect(s.revealedHints).toEqual([]);
@@ -46,7 +45,7 @@ describe("hints in the chat", () => {
   });
 
   it("gives a hint, asks for a plan, then a recall answer, then unlocks the next hint", () => {
-    const s = createSession("saddle-a");
+    const s = createSession("t1");
     s.blocks[0] = "For n = 1, T(1) = 1.";
     askForHint(s, content);
     expect(s.revealedHints).toEqual([0]);
@@ -68,7 +67,7 @@ describe("hints in the chat", () => {
   });
 
   it("explains that hints are off or used up instead of giving one", () => {
-    const off = createSession("saddle-a");
+    const off = createSession("t1");
     applyPolicy(off, 0);
     askForHint(off, content);
     expect(off.revealedHints).toEqual([]);
@@ -78,14 +77,14 @@ describe("hints in the chat", () => {
 
 describe("assistance boundaries", () => {
   it("does not reveal hints when none were chosen", () => {
-    const s = createSession("saddle-a");
+    const s = createSession("t1");
     applyPolicy(s, 0);
     expect(s.budget).toBe(0);
     expect(revealHint(s, content)).toBe(false);
   });
 
   it("charges only new hints and gates progression on a contribution", () => {
-    const s = createSession("saddle-a");
+    const s = createSession("t1");
     applyPolicy(s, 3);
     expect(revealHint(s, content)).toBe(true);
     expect(revealHint(s, content)).toBe(false);
@@ -99,7 +98,7 @@ describe("assistance boundaries", () => {
   });
 
   it("does not replenish consumption when lowering and raising assistance", () => {
-    const s = createSession("saddle-a");
+    const s = createSession("t1");
     revealHint(s, content);
     applyPolicy(s, 0);
     expect(s.budget).toBe(1); // a hint already used is never taken back
@@ -121,11 +120,11 @@ describe("assistance boundaries", () => {
 
 describe("review loop", () => {
   it("refuses an empty submission", () => {
-    expect(submitReview(createSession("saddle-a"))).toBe("empty");
+    expect(submitReview(createSession("t1"))).toBe("empty");
   });
 
   it("detaches the submitted snapshot and marks edits as stale", () => {
-    const s = createSession("saddle-a");
+    const s = createSession("t1");
     loadSample(s, content);
     expect(submitReview(s)).toBe("ok");
     s.blocks[1] = "Assume $T(k)=k^2$.";
@@ -136,14 +135,14 @@ describe("review loop", () => {
   });
 
   it("does not resubmit unchanged work", () => {
-    const s = createSession("saddle-a");
+    const s = createSession("t1");
     loadSample(s, content);
     submitReview(s);
     expect(submitReview(s)).toBe("unchanged");
   });
 
   it("follows the prepared script for each scenario", () => {
-    const s = createSession("saddle-a");
+    const s = createSession("t1");
     s.scenario = "repeat";
     expect(nextOutcome(s)).toBe("issue");
     loadSample(s, content);
@@ -155,14 +154,14 @@ describe("review loop", () => {
   });
 
   it("requires a gap to exist before an explanation is recorded", () => {
-    const s = createSession("saddle-a");
+    const s = createSession("t1");
     loadSample(s, content);
     submitReview(s);
     expect(hasOpenGap(s)).toBe(true);
     expect(explainIssue(s, "  ")).toBe(false);
     expect(explainIssue(s, "It assumes the case it still has to prove.")).toBe(true);
 
-    const clear = createSession("saddle-a");
+    const clear = createSession("t1");
     clear.scenario = "clear";
     loadSample(clear, content);
     submitReview(clear);
@@ -173,7 +172,7 @@ describe("review loop", () => {
 
 describe("contribution evidence", () => {
   it("only references help that was actually shown", () => {
-    const s = createSession("saddle-a");
+    const s = createSession("t1");
     expect(contributionEntries(s, content)).toHaveLength(0);
     applyPolicy(s, 3);
     revealHint(s, content);
@@ -183,7 +182,7 @@ describe("contribution evidence", () => {
   });
 
   it("separates what you wrote from what you were prompted to write", () => {
-    const s = createSession("saddle-a");
+    const s = createSession("t1");
     s.blocks = ["Base case written", "", ""];
     s.exchanges.push({ question: "I'm stuck", reply: "What is the smallest value of n?" });
     const origins = contributionEntries(s, content).map((e) => e.origin);
@@ -207,12 +206,12 @@ describe("fixtures", () => {
 describe("help is tied to the attempt", () => {
   it("sends the student back to the step they chose, else the one the script names", () => {
     expect(tutorReply(content, "I'm lost", 0, 2).step).toBe(2);
-    expect(tutorReply(content, "Is my minimum right?", 0).step).toBe(2);
+    expect(tutorReply(content, "How do I use the recurrence?", 0).step).toBe(2);
     expect(tutorReply(content, "just give me the answer", 0, 1)).toMatchObject({ locked: true, step: 1 });
   });
 
   it("falls back to the first empty step, then the flagged one", () => {
-    const s = createSession("saddle-a");
+    const s = createSession("t1");
     expect(nextStepToTry(s, content)).toBe(0);
     s.blocks = ["a", "", "c"];
     expect(nextStepToTry(s, content)).toBe(1);
@@ -232,7 +231,7 @@ describe("attribution corrections", () => {
   });
 
   it("labels a step revised after tutor feedback distinctly from one written outright", () => {
-    const s = createSession("saddle-a");
+    const s = createSession("t1");
     s.blocks[0] = "a";
     s.blocks[1] = "b";
     markRevised(s, 1);
@@ -244,25 +243,25 @@ describe("attribution corrections", () => {
 
 describe("blank start renders no scaffold (A5 regression)", () => {
   it("a blank-start session starts with scaffoldVisible off", () => {
-    const blank = createSession("saddle-a", { budget: 3, start: "blank", starterGuidance: true });
+    const blank = createSession("t1", { budget: 3, start: "blank", starterGuidance: true });
     expect(blank.scaffoldVisible).toBe(false);
   });
   it("a scaffold-start session starts with scaffoldVisible on", () => {
-    const scaffold = createSession("saddle-a", { budget: 3, start: "scaffold", starterGuidance: true });
+    const scaffold = createSession("t1", { budget: 3, start: "scaffold", starterGuidance: true });
     expect(scaffold.scaffoldVisible).toBe(true);
   });
 });
 
 describe("concepts: demonstrated vs. assisted (B1/B2)", () => {
   it("is not-attempted while empty, demonstrated once written without help", () => {
-    const s = createSession("saddle-a");
+    const s = createSession("t1");
     expect(conceptStatus(s, content, 0)).toBe("not-attempted");
     s.blocks[0] = "a";
     expect(conceptStatus(s, content, 0)).toBe("demonstrated");
   });
 
   it("is assisted once a hint was used anywhere in the exercise", () => {
-    const s = createSession("saddle-a");
+    const s = createSession("t1");
     s.blocks[0] = "a";
     applyPolicy(s, 3);
     revealHint(s, content);
@@ -270,7 +269,7 @@ describe("concepts: demonstrated vs. assisted (B1/B2)", () => {
   });
 
   it("promotes assisted concepts to demonstrated after Explain it back, except an unresolved gap", () => {
-    const s = createSession("saddle-a");
+    const s = createSession("t1");
     s.scenario = "issue";
     loadSample(s, content);
     applyPolicy(s, 3);
@@ -286,8 +285,8 @@ describe("concepts: demonstrated vs. assisted (B1/B2)", () => {
 
 describe("explain it back feedback (B4)", () => {
   it("keeps the AI's feedback with the explanation", () => {
-    const s = createSession("saddle-a");
-    const feedback = { covered: ["Sets both partial derivatives to zero."], gap: { title: "How is each point classified?", detail: "The test is not mentioned." } };
+    const s = createSession("t1");
+    const feedback = { covered: ["Checks the smallest case first."], gap: { title: "What may you assume?", detail: "The hypothesis is about the wrong case." } };
     markExplainedBack(s, feedback);
     expect(s.explainedBack).toBe(true);
     expect(s.explainBackSubmittedAt).not.toBeNull();
@@ -297,15 +296,15 @@ describe("explain it back feedback (B4)", () => {
 
 describe("questions while an unlock question is open", () => {
   it("tells a question for the tutor from an answer", () => {
-    expect(isQuestion("What is a critical point?")).toBe(true);
-    expect(isQuestion("what does D mean ?  ")).toBe(true);
-    expect(isQuestion("I will substitute y into the other equation")).toBe(false);
+    expect(isQuestion("What is an induction hypothesis?")).toBe(true);
+    expect(isQuestion("what does T(k) mean ?  ")).toBe(true);
+    expect(isQuestion("I will expand the recurrence")).toBe(false);
   });
 });
 
 describe("AI-written hints", () => {
   it("charges a hint only once its text has arrived", () => {
-    const s = createSession("saddle-a");
+    const s = createSession("t1");
     s.blocks[0] = "For n = 1, T(1) = 1.";
     const n = requestHint(s, content);
     expect(n).toBe(1);
@@ -319,7 +318,7 @@ describe("AI-written hints", () => {
   });
 
   it("says why not, and unlocks nothing, when a hint isn't allowed", () => {
-    const s = createSession("saddle-a");
+    const s = createSession("t1");
     expect(requestHint(s, content)).toBeNull();
     expect(s.revealedHints).toEqual([]);
     expect(s.chat.at(-1)!.text).toMatch(/Write a first step/);
@@ -330,7 +329,7 @@ describe("AI review", () => {
   const gap = { step: 2, title: "Does step 3 use the hypothesis?", detail: "It never uses it.", prompt: "Where could it?", revisit: "Induction step: use the hypothesis" };
 
   it("replaces the prepared problem with the AI's", () => {
-    const s = createSession("saddle-a");
+    const s = createSession("t1");
     s.blocks = [...content.samples.issue];
     submitReview(s);
     s.reviews[0]!.pending = true;
@@ -342,7 +341,7 @@ describe("AI review", () => {
   });
 
   it("calls the same problem in the same step twice a repeat, and a clean attempt clear", () => {
-    const s = createSession("saddle-a");
+    const s = createSession("t1");
     s.blocks = [...content.samples.issue];
     submitReview(s);
     applyAiReview(s, content, 1, { outcome: "issue", gap, supported: [] });
@@ -357,7 +356,7 @@ describe("AI review", () => {
   });
 
   it("records a failed review, which can be discarded so the same attempt is submitted again", () => {
-    const s = createSession("saddle-a");
+    const s = createSession("t1");
     s.blocks = [...content.samples.issue];
     submitReview(s);
     s.reviews[0]!.pending = true;
@@ -373,7 +372,7 @@ describe("AI review", () => {
 
 describe("% done by me", () => {
   it("is empty with nothing to count, then the share of entries from the student", () => {
-    const s = createSession("saddle-a");
+    const s = createSession("t1");
     expect(shareByYou(s, content)).toBeNull();
     s.blocks[0] = "mine";
     expect(shareByYou(s, content)).toBe(100);
@@ -381,14 +380,5 @@ describe("% done by me", () => {
     expect(shareByYou(s, content)).toBe(50);
     applyPolicy(s, 4); // setting changes don't count
     expect(shareByYou(s, content)).toBe(50);
-  });
-});
-
-describe("A/B variants", () => {
-  it("accepts a and b in any case, and nothing else", () => {
-    expect(parseVariant("B")).toBe("b");
-    expect(parseVariant(["a"])).toBe("a");
-    expect(parseVariant("c")).toBeNull();
-    expect(parseVariant(undefined)).toBeNull();
   });
 });

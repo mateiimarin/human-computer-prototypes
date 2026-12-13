@@ -2,8 +2,9 @@
 
 ## Intent
 
-A low-fidelity prototype of the core loop (attempt → targeted help → review → explain and revise → reflect) with every
-service simulated. Every visible control does something; nothing claims to be real analysis. Sources:
+A prototype of the core loop (attempt → targeted help → review → explain and revise → reflect). Tutor replies, hints,
+reviews and "Explain it back" feedback come from Claude; the exercises, hint gating and attribution are local. Every visible
+control does something; nothing claims to be real analysis. Sources:
 `../PROTOTYPE_ARCHITECTURE.md` (flows F1–F7, rules G01–G42) and `../design-system/attempt-first/MASTER.md`.
 Scope was cut back for reviewers on 20 October 2026; see `SIMPLIFICATION.md`.
 
@@ -22,16 +23,14 @@ and reflect redirect to work until something has been submitted). Unknown exerci
 
 - `useApp()` holds `sessions` (one per exercise) and the selected review `scenario` in memory. Nothing is stored, so a
   refresh resets everything. The exercise list and the starting defaults are static (`data/exercises.ts`).
-- `IntroDialog` (in `app.vue`) opens on every page load; `useIntro()` reopens it. Its needs list lives in the component.
-- Assistance is one number, `session.budget` (0–5 hints). `SampleInput` / `SampleButton` add the test chip to open-ended inputs;
-  the text comes from `content.samples` and `content.sampleAnswers`.
+- Assistance is one number, `session.budget` (0–5 hints).
 - `domain/session.ts` is pure and unit-tested. It owns hint charging and gating, policy changes (a change never replenishes
   consumption), review snapshots (immutable copies; stale detection), the prepared review script, tutor replies and the
   contribution list. Components render this state, they don't re-implement it.
 - A session is created when an exercise's set-up opens and moves through `setup → work → review → reflect → done`.
   *Finish* sets `done` and keeps the session, so the exercise can be viewed or reopened. *Start over* deletes it.
 
-## AI and A/B variants (Milestone 4)
+## AI (Milestone 4)
 
 - `server/api/ai/{tutor,hint,review}.post.ts` call Claude Sonnet 5.5 (`server/utils/claude.ts`, structured JSON output)
   with the exercise, the student's steps and the recent chat. On failure they answer `{ error }` with a readable reason
@@ -43,11 +42,12 @@ and reflect redirect to work until something has been submitted). Unknown exerci
 - A review starts as `pending`; the review screen waits for `applyAiReview` or `failReview`. A failed review shows the
   error with "Try again", and is discarded when the student leaves it (`discardFailedReview`), so the same attempt can
   be submitted again. The AI's problem lives on the review (`review.gap`, `review.supported`).
+- `server/api/ai/explain-back.post.ts` reads the "Explain it back" explanation against the exercise and the final attempt
+  (`markExplainedBack` keeps the result on the session). `server/utils/solutions.ts` has a worked solution per exercise;
+  it is given to the model only, through `describeTask`, and never sent to the browser.
 - Work-page layout follows the Milestone 3 optimization: "Who thought it?" stacked at the top of the tutor sidebar,
   quick actions ("Check my step", "Where do I start?", "Explain notation") above the chat input, no
   hint button, "% done by me" (`shareByYou`) in the header, no timer. The sidebar is open by default on laptop width.
-- `lib/variants.ts` defines the variants; `plugins/variant.client.ts` reads `?variant=a|b` and keeps it in
-  `localStorage`; `useVariant()` exposes it. Variant B hides "Who thought it?" in the sidebar and on Reflect.
 
 ## Content
 

@@ -30,15 +30,14 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-/** Opens the welcome screen and starts the study. */
+/** Opens the list of exercises. */
 async function openApp(page: Page) {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Thanks for taking part.");
-  await page.getByRole("button", { name: /Start the study/ }).click();
-  await page.waitForURL("**/task/*");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Exercises");
 }
-/** Starts working on the study's exercise. Set-up defaults to 3 hints; pass 0 to choose none. */
+/** Opens exercise 1 and starts working. Set-up defaults to 3 hints; pass 0 to choose none. */
 async function setup(page: Page, hints = 3) {
+  await page.goto("/task/t1");
   await page.getByRole("button", { name: "Start", exact: true }).click();
   await page.waitForURL("**/setup");
   if (hints === 0) await page.getByRole("slider").press("Home");
@@ -56,65 +55,38 @@ async function askForHint(page: Page) {
 
 async function fillAttempt(page: Page) {
   const steps = [
-    "$f'(x)=2x-6$.",
-    "$2x-6=0$ gives $x=3$.",
-    "$f''=2>0$, a minimum. $f(3)=-4$.",
+    "For $n=1$, $T(1)=1=1^2$, so the base case holds.",
+    "Assume $T(k+1)=(k+1)^2$ for an integer $k\\geq1$.",
+    "From the recurrence, $T(k+1)=T(k)+2(k+1)-1$.",
   ];
   for (const [i, text] of steps.entries()) await page.locator(`#attempt-${i}`).fill(text);
 }
 
-test("the exercise opens only from the welcome screen, which explains the study", async ({ page }) => {
-  await page.goto("/task/saddle-a/work");
+test("opens on the list of exercises", async ({ page }) => {
+  await openApp(page);
+  for (const t of ["A recurrence proof", "Divisibility by 3", "Why find_max is correct", "The invariant of insertion sort"])
+    await expect(page.getByRole("link", { name: new RegExp(t) })).toBeVisible();
+});
+
+test("an exercise can be opened from the list, and leads back to it", async ({ page }) => {
+  await openApp(page);
+  await page.getByRole("link", { name: /Divisibility by 3/ }).click();
+  await page.waitForURL("**/task/t2");
+  await page.getByRole("link", { name: "Exercises" }).click();
   await page.waitForURL((u) => u.pathname === "/");
-  await expect(page.getByText("How it works")).toBeVisible();
-  await expect(page.getByText("Send your data", { exact: true })).toBeVisible();
-  await expect(page.getByText("About this prototype")).toHaveCount(0);
+  await page.goto("/task/nope");
+  await page.waitForURL((u) => u.pathname === "/");
+});
+
+test("there is no study scaffolding: no welcome screen, end screen or variants", async ({ page }) => {
   await page.goto("/done");
-  await page.waitForURL((u) => u.pathname === "/");
-});
-
-test("the end screen offers the data as JSON, and the study can't be reopened afterwards", async ({ page }) => {
-  await openApp(page);
-  await setup(page);
-  await page.locator("#attempt-0").fill("For n = 1 the claim holds.");
-  await askForHint(page);
-  await expect(page.getByLabel("Chat with the tutor").getByText("Hint 1", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Session menu" }).click();
-  await page.getByRole("menuitem", { name: /End the study/ }).click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "End the study" }).click();
-  await page.waitForURL("**/done");
-  await expect(page.getByRole("heading", { name: "Thank you for taking part." })).toBeVisible();
-  const code = await page.getByTestId("study-code").textContent();
-
-  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: /Download file/ }).click()]);
-  expect(download.suggestedFilename()).toMatch(new RegExp(`^attempt-first-study_A_${code}_\\d{4}-\\d{2}-\\d{2}\\.json$`));
-  await page.getByRole("button", { name: "Show the data" }).click();
-  const data = JSON.parse((await page.getByLabel("Your study data").textContent()) ?? "{}");
-  expect(data.study_code).toBe(code);
-  expect(data.summary.hints_used).toBe(1);
-  expect(data.summary.finished_task).toBe(false);
-  expect(data.summary.end_reason).toBe("ended-early");
-  expect(data.summary.wrote_before_first_help).toBe(true);
-  expect(data.final_attempt[0].text).toBe("For n = 1 the claim holds.");
-
-  await page.goto("/task/saddle-a/work");
-  await page.waitForURL("**/done");
-  await page.getByRole("button", { name: /reset for the next participant/ }).click();
-  await page.getByRole("button", { name: "Delete and reset" }).click();
-  await page.waitForURL((u) => u.pathname === "/");
-  await expect(page.getByRole("button", { name: /Start the study/ })).toBeVisible();
-});
-
-test("a reload keeps the participant's work", async ({ page }) => {
-  await openApp(page);
-  await setup(page);
-  await page.locator("#attempt-0").fill("For n = 1 the claim holds.");
-  await page.reload();
-  await expect(page.locator("#attempt-0")).toHaveValue("For n = 1 the claim holds.");
+  await expect(page.getByText("Page not found", { exact: false }).first()).toBeVisible();
+  await page.goto("/?variant=b");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Exercises");
 });
 
 test("set-up asks one question per page, then shows a plan that follows the choices", async ({ page }) => {
-  await openApp(page);
+  await page.goto("/task/t1");
   await page.getByRole("button", { name: "Start", exact: true }).click();
   await page.waitForURL("**/setup");
   const next = page.getByRole("button", { name: /Continue/ });
@@ -156,7 +128,7 @@ test("independent attempt: review, revise, reflect and finish", async ({ page })
   await expect(page.getByRole("heading", { name: "One step needs another look" })).toBeVisible({ timeout: 15000 });
 
   // The explanation comes before the guided revision
-    await expect(page.getByRole("button", { name: /Revise step 2/ })).toBeDisabled();
+  await expect(page.getByRole("button", { name: /Revise step 2/ })).toBeDisabled();
   await page.getByLabel("Why does this step fail?").fill("The hypothesis covers k+1, which I still have to show.");
   await page.getByRole("button", { name: /Revise step 2/ }).click();
   await page.waitForURL("**/work");
@@ -168,25 +140,42 @@ test("independent attempt: review, revise, reflect and finish", async ({ page })
   await page.getByRole("button", { name: /Continue to reflection/ }).click();
   await expect(page.getByRole("heading", { name: "Who thought it?" })).toBeVisible();
 
-  // Finishing ends the study
   await page.getByRole("button", { name: "Finish", exact: true }).click();
-  await page.waitForURL("**/done");
-  await page.getByRole("button", { name: "Show the data" }).click();
-  const data = JSON.parse((await page.getByLabel("Your study data").textContent()) ?? "{}");
-  expect(data.summary.finished_task).toBe(true);
-  expect(data.summary.reviews_submitted).toBe(2);
-  expect(data.summary.solved_per_last_review).toBe(true);
-  expect(data.summary.explanations_of_mistakes).toBe(1);
+  await page.waitForURL((u) => u.pathname === "/");
+  await expect(page.getByRole("link", { name: /A recurrence proof/ })).toContainText("View reflection");
+
+  // A finished exercise opens its reflection and can be reopened
+  await page.getByRole("link", { name: /A recurrence proof/ }).click();
+  await page.waitForURL("**/reflect");
+  await expect(page.getByRole("heading", { name: "Who thought it?" })).toBeVisible();
+  await page.getByRole("button", { name: "Reopen exercise" }).click();
+  await page.waitForURL("**/work");
 });
 
-test("leaving goes to the welcome screen, and the study continues where it was", async ({ page }) => {
+test("start over removes the session after a confirmation", async ({ page }) => {
+  await openApp(page);
+  await setup(page);
+  await page.locator("#attempt-0").fill("For n = 1 the claim holds.");
+  await page.getByRole("button", { name: "Session menu" }).click();
+  await page.getByRole("menuitem", { name: "Start over" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Start over" }).click();
+  await page.waitForURL("**/task/t1");
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: /A recurrence proof/ })).toContainText("Start");
+});
+
+test("leaving goes to the list, a started exercise continues where it was, a refresh resets everything", async ({ page }) => {
   await openApp(page);
   await setup(page);
   await page.locator("#attempt-0").fill("For n = 1 the claim holds.");
   await page.getByRole("button", { name: /Leave this exercise/ }).click();
-  await page.getByRole("button", { name: /Continue the study/ }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Exercises");
+  await page.getByRole("link", { name: /A recurrence proof/ }).click();
   await page.waitForURL("**/work");
   await expect(page.locator("#attempt-0")).toHaveValue("For n = 1 the claim holds.");
+  await page.reload();
+  await page.waitForURL("**/setup");
+  await expect(page.getByText("Question 1 of 3")).toBeVisible();
 });
 
 test("empty review explains what is needed", async ({ page }) => {
@@ -200,7 +189,7 @@ test("hints come from the chat, one question unlocks the next, answers stay lock
   await openApp(page);
   await setup(page);
   await expect(page.getByText("3 of 3 hints left").first()).toBeVisible();
-  await page.locator("#attempt-0").fill("$f(x)=x^2-6x+5$, so $f'(x)=2x-6$.");
+  await page.locator("#attempt-0").fill("For $n=1$, $T(1)=1$.");
   await askForHint(page);
   await expect(page.getByText("2 of 3 hints left").first()).toBeVisible();
   await expect(page.getByText("To unlock hint 2: What will you try with this hint?")).toBeVisible();
@@ -213,10 +202,10 @@ test("hints come from the chat, one question unlocks the next, answers stay lock
 
   // The two answers are typed into the same chat bar
   await expect(page.getByRole("button", { name: "Send to tutor" })).toBeEnabled();
-  await page.locator("#tutor-input").fill("Differentiate it.");
+  await page.locator("#tutor-input").fill("Check the smallest case.");
   await page.keyboard.press("Enter");
-  await expect(page.getByText(/Without looking back/)).toBeVisible();
-  await page.locator("#tutor-input").fill("The derivative is zero.");
+  await expect(page.getByText(/Without rereading/)).toBeVisible();
+  await page.locator("#tutor-input").fill("The recurrence links the next case to this one.");
   await page.keyboard.press("Enter");
   await expect(page.getByText("Hint 2 is unlocked")).toBeVisible();
 
@@ -258,7 +247,7 @@ test("more hints need a pause and can be cancelled; fewer apply at once", async 
 test("a quick action is tied to a step and sends the student back to the attempt", async ({ page }) => {
   await openApp(page);
   await setup(page);
-  await page.locator("#attempt-1").fill("$2x-6=0$.");
+  await page.locator("#attempt-1").fill("Assume $T(k)=k^2$.");
   await page.getByRole("button", { name: /Check my step/ }).click();
   await expect(page.getByText("Check my step 2.")).toBeVisible();
 });
@@ -290,7 +279,7 @@ test("an attribution label can be corrected from the reflection", async ({ page 
 });
 
 test("the set-up choices are the starting state: step hints on, and the tutor's starter question shown", async ({ page }) => {
-  await openApp(page);
+  await page.goto("/task/t1");
   await page.getByRole("button", { name: "Start", exact: true }).click();
   await page.waitForURL("**/setup");
   const next = page.getByRole("button", { name: /Continue/ });
@@ -301,7 +290,7 @@ test("the set-up choices are the starting state: step hints on, and the tutor's 
   await page.getByRole("button", { name: /Start working/ }).click();
   await page.waitForURL("**/work");
   await expect(page.getByRole("switch", { name: "Show step hints" })).toBeChecked();
-  await expect(page.getByText("What has to be true of the derivative at a minimum?").first()).toBeVisible();
+  await expect(page.getByText("What is the smallest value of n you need to check?").first()).toBeVisible();
 });
 
 test("a blank start leaves the step hints off", async ({ page }) => {

@@ -5,9 +5,9 @@ A study workspace where students do the thinking and an AI tutor helps with the 
 
 Nuxt 4 · Vue 3 · TypeScript · Tailwind CSS v4 · shadcn/vue · motion-v for animation · KaTeX for maths.
 
-Set up for the Milestone 4 user study: a welcome screen, one exercise, and an end screen where the participant copies or
-downloads their interaction data. See [docs/STUDY_DATA.md](docs/STUDY_DATA.md) for what is recorded. The tutor, hints
-and review are written by Claude through `server/api/ai/`; state lives in the browser tab (`sessionStorage`).
+The tutor, hints, review and "Explain it back" feedback are written by Claude through `server/api/ai/`; they need
+`ANTHROPIC_API_KEY` (see the repository README). State lives in memory, so a refresh starts everything again. The user
+study (A/B variants, tracking, welcome and end screens) is on the `user-study` branch.
 
 ## Run it
 
@@ -31,41 +31,33 @@ One list and one journey. See [docs/SIMPLIFICATION.md](docs/SIMPLIFICATION.md) f
 
 | Screen | What it does |
 | --- | --- |
-| **Welcome** (`/`) | The user study: what it involves, how to complete it, what is recorded. *Start the study* opens the exercise. |
+| **Exercises** (`/`) | The four exercises. Each row says *Start*, *Continue* or *View reflection*. |
 | **Exercise** | The statement, and the button to start or continue. |
-| **Set up** | Three choices on one page (number of hints 0–5, starter question, how to begin) with a summary of what they mean. |
-| **Work** | The exercise, one attempt sheet with three steps, a tutor that asks which step you mean and sends you back to it, gated hints, a way to change the number of hints (with a pause). |
+| **Set up** | Three questions, one page each (number of hints 0–5, starter question, how to begin), then a plan that summarizes the choices. |
+| **Work** | The exercise, one attempt sheet with three steps, a tutor that asks which step you mean and sends you back to it, gated hints, "Who thought it?" in the sidebar, a way to change the number of hints (with a pause). |
 | **Review** | A labelled wait, then the same sheet with feedback on each step, then explain and revise. |
-| **Reflect** | Who thought it: counts, points to revisit, every contribution with a link back, and a way to correct a label. *Finish* ends the study. |
-| **End** (`/done`) | Thanks, the participant code for the questionnaire, and the interaction data to copy or download (JSON). |
+| **Reflect** | Who thought it: counts, points to revisit, every contribution with a link back, and a way to correct a label. *Finish* returns to the list. |
 
-The app opens on the study's **welcome** screen (`/`) and ends on the **end** screen (`/done`), both in a separate white layout. The session menu (top right) has **End the study** for participants who stop early. A reload keeps the work (it is saved in the tab's `sessionStorage`); the facilitator resets the tab for the next participant from the welcome or end screen.
+The session menu (top right) has **Start over**, which removes the exercise's session after a confirmation. Nothing is stored: a refresh resets everything.
 
 ### Exercises
 
-For the Milestone 4 user study each variant has exactly one exercise, of the same kind and difficulty and short on
-purpose (a few minutes): differentiate a quadratic, find where the derivative is zero and say what the minimum is.
-(The ids `saddle-a` and `saddle-b` are kept from the earlier two-variable problems.)
+- Discrete Mathematics: **A recurrence proof**, **Divisibility by 3**
+- Algorithms: **Why `find_max` is correct**, **The invariant of insertion sort**
 
-| Variant | Exercise id | Function | Answer |
-| --- | --- | --- | --- |
-| A | `saddle-a` | $f(x)=x^2-6x+5$ | minimum at $x=3$, value $-4$ |
-| B | `saddle-b` | $f(x)=x^2-4x+1$ | minimum at $x=2$, value $-3$ |
-
-Opening the other variant's exercise leads to this variant's one. The statement, the three-step breakdown (derivative,
-critical point, minimum or maximum) and the reference hints are hard-coded in `app/data/content/`. The worked solutions in
-`server/utils/solutions.ts` are server-only: the AI uses them to judge the student's work and never shows them. The tutor
-chat, the hints, the review and the "Explain it back" feedback are all written by the AI.
-
+Each has full content (statement, steps, hints, gate questions, prepared tutor replies and sample attempts) in
+`app/data/content/`. The worked solutions in `server/utils/solutions.ts` are server-only: the AI uses them to judge the
+student's work and never shows them. The tutor chat, the hints, the review and the "Explain it back" feedback are all
+written by the AI.
 
 ## Structure
 
 ```
 app/
-  pages/          index (Exercises), task/[id]/{index,setup,work,review,reflect}
+  pages/          index (Exercises), task/[id]/{index,setup,work,review,reflect,explain}
   layouts/        default (logo only), session (journey header)
-  components/     brand/, session/, shared/, shell/ (⌘K), ui/ (shadcn/vue)
-  composables/    useApp (store + persistence), useSession, useAssistDialog, useCommandMenu
+  components/     brand/, session/, shared/, ui/ (shadcn/vue)
+  composables/    useApp (store), useSession, useAi, useAssistDialog
   domain/         session.ts: pure rules for hints, policy changes, review snapshots, attribution
   data/           types, exercises, content/ (one file per exercise)
   assets/css/     tokens.css (design tokens), tailwind-theme.css, main.css

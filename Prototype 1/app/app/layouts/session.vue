@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { EllipsisVertical, Flag, PenLine, SlidersHorizontal, X } from "@lucide/vue";
+import { EllipsisVertical, PenLine, RotateCcw, SlidersHorizontal, X } from "@lucide/vue";
+import { toast } from "vue-sonner";
 import { phases } from "~/lib/journey";
 import { hintsLabel, remainingHints, shareByYou } from "~/domain/session";
 
@@ -10,8 +11,7 @@ const task = computed(() => app.task(id.value));
 const s = useSession();
 const content = useTaskContent();
 const assist = useAssistDialog();
-const study = useStudy();
-const endOpen = ref(false);
+const restartOpen = ref(false);
 
 const current = computed(() => Math.max(0, phases.findIndex((p) => route.path.endsWith(`/${p.id}`))));
 const reach = computed(() => {
@@ -30,11 +30,11 @@ const agreement = computed(() =>
 // "% done by me" (Milestone 3 optimization: in the header, where it informs without pulling attention from the work).
 // Shown once there is something to count, on every screen but the reflection, which has the full picture.
 const share = computed(() => (s.value?.started && content.value && current.value !== 3 ? shareByYou(s.value, content.value) : null));
-/** The participant stops before finishing: the study ends here and the end screen shows the data. */
-function endStudy() {
-  endOpen.value = false;
-  study.end("ended-early");
-  navigateTo("/done");
+function startOver() {
+  app.startOver(id.value);
+  restartOpen.value = false;
+  toast.success("Exercise reset");
+  navigateTo(`/task/${id.value}`);
 }
 </script>
 
@@ -110,7 +110,7 @@ function endStudy() {
             <UiDropdownMenuContent align="end" class="w-56 rounded-2xl p-1.5">
               <UiDropdownMenuItem v-if="showAgreement" class="rounded-xl py-2.5 lg:hidden" @select="assist.open.value = true"><SlidersHorizontal /> Change hints</UiDropdownMenuItem>
               <UiDropdownMenuSeparator v-if="showAgreement" class="lg:hidden" />
-              <UiDropdownMenuItem class="rounded-xl py-2.5" @select="endOpen = true"><Flag /> End the study</UiDropdownMenuItem>
+              <UiDropdownMenuItem variant="destructive" class="rounded-xl py-2.5" @select="restartOpen = true"><RotateCcw /> Start over</UiDropdownMenuItem>
             </UiDropdownMenuContent>
           </UiDropdownMenu>
         </div>
@@ -121,15 +121,15 @@ function endStudy() {
 
     <AssistanceDialog v-if="s" />
 
-    <UiAlertDialog v-model:open="endOpen">
+    <UiAlertDialog v-model:open="restartOpen">
       <UiAlertDialogContent>
         <UiAlertDialogHeader>
-          <UiAlertDialogTitle>End the study now?</UiAlertDialogTitle>
-          <UiAlertDialogDescription>You can't come back to the exercise. That's fine if you're stuck or out of time.</UiAlertDialogDescription>
+          <UiAlertDialogTitle>Start this exercise over?</UiAlertDialogTitle>
+          <UiAlertDialogDescription>This removes your attempt, hints, tutor conversation and reviews for this exercise.</UiAlertDialogDescription>
         </UiAlertDialogHeader>
         <UiAlertDialogFooter>
-          <UiAlertDialogCancel>Keep working</UiAlertDialogCancel>
-          <UiAlertDialogAction @click="endStudy">End the study</UiAlertDialogAction>
+          <UiAlertDialogCancel>Stay</UiAlertDialogCancel>
+          <UiAlertDialogAction class="bg-destructive hover:bg-destructive/90 text-white" @click="startOver">Start over</UiAlertDialogAction>
         </UiAlertDialogFooter>
       </UiAlertDialogContent>
     </UiAlertDialog>

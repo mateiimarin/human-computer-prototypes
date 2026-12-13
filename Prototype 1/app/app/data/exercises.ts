@@ -1,12 +1,11 @@
 import type { Defaults, Task } from "./types";
 
-/**
- * The study exercises: one per A/B variant (see `lib/variants.ts`). Both ask the same thing, by the same method, at the
- * same difficulty; only the function differs, so the answer does too. Each one has hard-coded content in `content/`.
- */
+/** The exercises on offer. Each one has scripted content in `content/`. */
 export const tasks: Task[] = [
-  { id: "saddle-a", course: "Calculus", title: "Find the minimum of a function", topic: "Derivatives" },
-  { id: "saddle-b", course: "Calculus", title: "Find the minimum of a function", topic: "Derivatives" },
+  { id: "t1", course: "Discrete Mathematics", title: "A recurrence proof", topic: "Induction" },
+  { id: "t2", course: "Discrete Mathematics", title: "Divisibility by 3", topic: "Induction" },
+  { id: "t4", course: "Algorithms", title: "Why find_max is correct", topic: "Loop invariants" },
+  { id: "t5", course: "Algorithms", title: "The invariant of insertion sort", topic: "Loop invariants" },
 ];
 
 /** Where every new session starts. The student confirms or changes it in set-up. */

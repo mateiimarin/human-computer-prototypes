@@ -24,7 +24,7 @@ import type { TutorMode } from "~/composables/useAi";
 
 /**
  * The tutor sidebar, laid out as the Milestone 3 optimization chose (notebook section 11):
- * "Who thought it?" stacked at the top and always open (variant A only), the chat below it, quick actions
+ * "Who thought it?" stacked at the top and always open, the chat below it, quick actions
  * right above the chat input, and no hint button: hints are asked for in the chat.
  */
 const props = defineProps<{ content: TaskContent; sheet?: boolean }>();
@@ -32,7 +32,6 @@ const emit = defineEmits<{ focusStep: [step: number] }>();
 
 const s = useSession();
 const ai = useAi();
-const { config: variant } = useVariant();
 const notice = ref("");
 const thinking = ref(false);
 const scroller = ref<HTMLElement>();
@@ -145,8 +144,8 @@ const quickClass = "bg-card hover:bg-foreground/5 inline-flex items-center gap-1
 
 <template>
   <div class="flex h-full min-h-0 flex-col">
-    <!-- WHO THOUGHT IT: stacked over the tutor and always open (variant A) -->
-    <section v-if="variant.whoThoughtIt" aria-labelledby="who-title" class="flex max-h-[34%] min-h-[150px] flex-none flex-col border-b" :class="sheet ? 'pr-10' : ''">
+    <!-- WHO THOUGHT IT: stacked over the tutor and always open -->
+    <section aria-labelledby="who-title" class="flex max-h-[34%] min-h-[150px] flex-none flex-col border-b" :class="sheet ? 'pr-10' : ''">
       <h2 id="who-title" class="flex items-center gap-2 px-5 pt-5 pb-2 text-sm font-bold">
         <Users class="text-iris size-4" /> Who thought it? <span class="text-muted-foreground font-medium">{{ entries.length }}</span>
       </h2>
@@ -172,7 +171,7 @@ const quickClass = "bg-card hover:bg-foreground/5 inline-flex items-center gap-1
     </section>
 
     <!-- TUTOR: one chat -->
-    <h2 class="border-foreground/8 mx-5 flex flex-none items-center gap-2 border-b pt-4 pb-2 text-sm font-bold" :class="sheet && !variant.whoThoughtIt ? 'mr-14 pt-5' : ''">Tutor</h2>
+    <h2 class="border-foreground/8 mx-5 flex flex-none items-center gap-2 border-b pt-4 pb-2 text-sm font-bold">Tutor</h2>
     <div ref="scroller" class="min-h-0 flex-1 overflow-y-auto px-5 pt-3 pb-4" aria-live="polite" aria-label="Chat with the tutor">
       <p v-if="!s.chat.length" class="text-muted-foreground text-[15px] leading-relaxed">
         Tell the tutor what you tried or where you're stuck. It replies with questions, not answers.

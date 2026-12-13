@@ -16,17 +16,14 @@ async function openApp(width, height) {
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(`${base}/`);
   await page.waitForTimeout(1000);
-  await page.screenshot({ path: `${out}/${width > 600 ? "desktop" : "phone"}-welcome.png` });
-  // The study opens only from the welcome screen
-  await page.getByRole("button", { name: /Start the study/ }).click();
-  await page.waitForURL("**/task/*");
+  await page.screenshot({ path: `${out}/${width > 600 ? "desktop" : "phone"}-exercises.png` });
   return page;
 }
 
 for (const [label, width, height] of [["desktop", 1440, 900], ["phone", 390, 844]]) {
   const page = await openApp(width, height);
   const stops = [
-    ["task", "/task/saddle-a"],
+    ["task", "/task/t1"],
   ];
   for (const [name, path] of stops) {
     await page.goto(base + path);
@@ -36,7 +33,7 @@ for (const [label, width, height] of [["desktop", 1440, 900], ["phone", 390, 844
     await page.screenshot({ path: `${out}/${label}-${name}.png` });
   }
   // Session journey
-  await page.goto(`${base}/task/saddle-a/setup`);
+  await page.goto(`${base}/task/t1/setup`);
   await page.waitForTimeout(1000);
   await page.screenshot({ path: `${out}/${label}-setup.png` });
   for (let i = 0; i < 3; i++) await page.getByRole("button", { name: /Continue/ }).click();
@@ -47,9 +44,9 @@ for (const [label, width, height] of [["desktop", 1440, 900], ["phone", 390, 844
   await page.waitForTimeout(1200);
   await page.screenshot({ path: `${out}/${label}-work.png` });
   const steps = [
-    "$f'(x)=2x-6$.",
-    "$2x-6=0$ gives $x=3$.",
-    "$f''=2>0$, a minimum. $f(3)=-4$.",
+    "For $n=1$, $T(1)=1=1^2$, so the base case holds.",
+    "Assume $T(k+1)=(k+1)^2$ for an integer $k\\geq1$.",
+    "From the recurrence, $T(k+1)=T(k)+2(k+1)-1$.",
   ];
   for (const [i, text] of steps.entries()) await page.locator(`#attempt-${i}`).fill(text);
   await page.locator("#attempt-1").click();

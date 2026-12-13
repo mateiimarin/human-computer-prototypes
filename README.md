@@ -46,10 +46,10 @@ Prototype 1 runs on port 3000; Prototype 2 runs on port 3002. Both keep their st
 browser. Prototype 2 uses authored demo content only. See each app's README for walkthroughs
 and test commands.
 
-### Prototype 1: AI tutor and A/B variants (Milestone 4)
+### Prototype 1: AI tutor
 
-Prototype 1's tutor chat, hints and attempt review are written by Claude through the server
-routes in `Prototype 1/app/server/api/ai/`. They need one environment variable:
+Prototype 1's tutor chat, hints, attempt review and "Explain it back" feedback are written by Claude
+through the server routes in `Prototype 1/app/server/api/ai/`. They need one environment variable:
 
 | Variable | Where | Purpose |
 | --- | --- | --- |
@@ -59,22 +59,12 @@ The model is Claude Sonnet 5.5 (`MODEL` in `server/utils/claude.ts`). Without th
 the AI can't be reached, the tutor and the review show an error with the reason and let the
 student try again; no hint is used up. After adding the variable in Vercel, redeploy.
 
-Both variants use the optimized Work-page layout from the Milestone 3 notebook (hint button
-removed, hints by typing "hint"; quick actions above the chat input; "% done by me" in the
-header; no timer). They differ in one thing, set in `app/lib/variants.ts`:
+The Work page uses the layout optimized in Milestone 3 (hint button removed, hints by typing
+"hint"; quick actions above the chat input; "Who thought it?" stacked in the tutor sidebar;
+"% done by me" in the header; no timer).
 
-| Variant | URL | "Who thought it?" |
-| --- | --- | --- |
-| A | `…/?variant=a` | stacked in the tutor sidebar, always open, and the full Reflect page |
-| B | `…/?variant=b` | removed everywhere; Reflect shows only what is still open |
-
-`?variant=` works on any page and is remembered in that browser until another one is opened;
-with none set, the app uses A. The variant is not shown to participants; it is in the exported data.
-
-The app opens on a user-study welcome screen and ends on a screen where the participant copies or
-downloads their interaction data (JSON) to send to the facilitator. Nothing is stored on a server.
-What is recorded and how each metric is defined: `Prototype 1/app/docs/STUDY_DATA.md`. Set the
-questionnaire link in `GOOGLE_FORM_URL` (`Prototype 1/app/app/lib/study.ts`).
+The Milestone 4 user study (A/B variants, interaction tracking, welcome and end screens) lives on
+the `user-study` branch. `main` has none of it.
 
 ## Before committing
 
