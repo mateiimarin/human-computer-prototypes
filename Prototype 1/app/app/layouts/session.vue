@@ -40,11 +40,11 @@ function startOver() {
 
 <template>
   <div class="flex min-h-dvh flex-col">
-    <header class="bg-background/85 sticky top-0 z-30 backdrop-blur-xl">
-      <div class="mx-auto flex h-[72px] w-full max-w-[1480px] items-center gap-3 px-4 sm:px-6">
+    <header class="bg-background/90 border-border/75 sticky top-0 z-30 border-b backdrop-blur-xl">
+      <div class="mx-auto flex h-[64px] w-full max-w-[1600px] items-center gap-3 px-4 sm:px-6">
         <UiTooltip>
           <UiTooltipTrigger as-child>
-            <UiButton variant="secondary" size="icon" class="bg-card shadow-sm" aria-label="Leave this exercise. Your work is kept." @click="navigateTo('/')"><X /></UiButton>
+            <UiButton variant="secondary" size="icon" class="bg-card border-border/70 size-9 border shadow-xs" aria-label="Leave this exercise. Your work is kept." @click="navigateTo('/')"><X class="size-4" /></UiButton>
           </UiTooltipTrigger>
           <UiTooltipContent>Leave. Your work is kept.</UiTooltipContent>
         </UiTooltip>
@@ -59,9 +59,9 @@ function startOver() {
                 :is="i <= reach && i !== current ? 'NuxtLink' : 'span'"
                 :to="i <= reach && i !== current ? href(i) : undefined"
                 :aria-current="i === current ? 'step' : undefined"
-                :class="['relative flex h-10 items-center gap-2 rounded-full px-3 text-sm font-semibold whitespace-nowrap sm:px-4', i === current ? 'text-foreground' : i < current ? 'text-foreground/80 hover:text-foreground' : i <= reach ? 'text-foreground/80 hover:text-foreground' : 'text-muted-foreground']"
+                :class="['relative flex h-9 items-center gap-2 rounded-full px-3 text-sm font-semibold whitespace-nowrap sm:px-3.5', i === current ? 'text-foreground' : i < current ? 'text-foreground/80 hover:text-foreground' : i <= reach ? 'text-foreground/80 hover:text-foreground' : 'text-muted-foreground']"
               >
-                <Motion v-if="i === current" layout-id="step-pill" class="bg-card absolute inset-0 rounded-full shadow-md" :transition="{ type: 'spring', stiffness: 420, damping: 34 }" />
+                <Motion v-if="i === current" layout-id="step-pill" class="bg-card absolute inset-0 rounded-full shadow-sm" :transition="{ type: 'spring', stiffness: 420, damping: 34 }" />
                 <span :class="['relative grid size-5 place-items-center rounded-full text-[11px] font-bold', i < current ? 'bg-forest text-white' : i === current ? 'bg-primary text-primary-foreground' : 'bg-foreground/10']">
                   <svg v-if="i < current" viewBox="0 0 12 12" class="size-3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 6.2 2.2 2.2 4.8-5" /></svg>
                   <template v-else>{{ i + 1 }}</template>
@@ -78,13 +78,13 @@ function startOver() {
             <UiTooltip v-if="share !== null">
               <UiTooltipTrigger as-child>
                 <p
-                  class="bg-card hidden h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold whitespace-nowrap shadow-sm sm:flex"
+                  class="bg-card border-border/70 hidden h-9 items-center gap-2 rounded-full border px-3.5 text-xs font-semibold whitespace-nowrap shadow-xs sm:flex"
                   tabindex="0"
                   :aria-label="`${share} percent of this exercise so far is your own work.`"
                   data-testid="done-by-me"
                 >
-                  <PenLine class="text-forest size-4" />
-                  <span class="relative h-1.5 w-12 overflow-hidden rounded-full bg-foreground/10 max-sm:hidden" aria-hidden="true">
+                  <PenLine class="text-forest size-3.5" />
+                  <span class="relative h-1.5 w-10 overflow-hidden rounded-full bg-foreground/10 max-sm:hidden" aria-hidden="true">
                     <span class="bg-forest absolute inset-y-0 left-0 rounded-full transition-[width] duration-700" :style="{ width: `${share}%` }" />
                   </span>
                   {{ share }}% done by me
@@ -96,16 +96,16 @@ function startOver() {
           <Transition enter-active-class="transition duration-500 ease-out" enter-from-class="translate-y-1 opacity-0">
             <button
               v-if="showAgreement"
-              class="bg-card hover:bg-card hidden h-11 items-center gap-2.5 rounded-full px-4 text-sm font-semibold shadow-sm transition-shadow hover:shadow-md lg:flex"
+              class="bg-card border-border/70 hover:border-foreground/25 hidden h-9 items-center gap-2 rounded-full border px-3.5 text-xs font-semibold shadow-xs transition-colors lg:flex"
               :aria-label="`Hints: ${agreement}. Change hints.`"
               @click="assist.open.value = true"
             >
-              <SlidersHorizontal class="text-iris size-4" /> {{ agreement }} <span class="text-muted-foreground font-medium">· Change</span>
+              <SlidersHorizontal class="text-iris size-3.5" /> {{ agreement }} <span class="text-muted-foreground font-medium">· Change</span>
             </button>
           </Transition>
           <UiDropdownMenu>
             <UiDropdownMenuTrigger as-child>
-              <UiButton variant="secondary" size="icon" class="bg-card shadow-sm" aria-label="Session menu"><EllipsisVertical /></UiButton>
+              <UiButton variant="secondary" size="icon" class="bg-card border-border/70 size-9 border shadow-xs" aria-label="Session menu"><EllipsisVertical class="size-4" /></UiButton>
             </UiDropdownMenuTrigger>
             <UiDropdownMenuContent align="end" class="w-56 rounded-2xl p-1.5">
               <UiDropdownMenuItem v-if="showAgreement" class="rounded-xl py-2.5 lg:hidden" @select="assist.open.value = true"><SlidersHorizontal /> Change hints</UiDropdownMenuItem>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useMediaQuery } from "@vueuse/core";
-import { ArrowRight, ChevronDown, MessageCircle } from "@lucide/vue";
+import { ArrowRight, ChevronDown, PanelRight } from "@lucide/vue";
 import { latestReview, submitReview } from "~/domain/session";
 
 const contextOpen = ref(true);
@@ -14,7 +14,7 @@ const task = computed(() => app.task(id.value)!);
 useHead({ title: computed(() => `Work · ${task.value.title}`) });
 
 const wide = useMediaQuery("(min-width: 1024px)");
-const { open: helpOpen } = useTutorPanel();
+const { open: helpOpen, tab: sidebarTab } = useTutorPanel();
 const ai = useAi();
 const error = ref("");
 const editor = ref<{ focusStep: (i: number) => void }>();
@@ -30,9 +30,9 @@ watch(
 );
 
 onMounted(() => {
-  // On laptop width the tutor sidebar is part of the page (the optimized layout keeps "Who thought it?" and the
-  // quick actions always visible there). On narrow screens it opens as a sheet when asked to.
+  // On desktop widths the 3-tab sidebar docks beside the solution sheet. On narrow screens it opens as a sheet.
   helpOpen.value = wide.value || !!s.value.openTutor;
+  if (s.value.openTutor) sidebarTab.value = "tutor";
   s.value.openTutor = false;
   if (s.value.focusStep !== null) {
     const i = s.value.focusStep;
@@ -61,55 +61,65 @@ function review() {
 </script>
 
 <template>
-  <div v-if="s && content" class="grid items-start" :class="inlineRail ? 'lg:grid-cols-[minmax(0,1fr)_400px]' : ''">
-    <!-- One workspace: the exercise and the attempt read as one page, the tutor docks beside it -->
-    <div class="min-w-0">
-      <div class="mx-auto w-full max-w-[760px] px-5 pt-8 pb-10 sm:px-8">
-        <!-- Sticky so the exercise statement stays visible while scrolling a long attempt (peer testing request) -->
-        <UiCollapsible v-model:open="contextOpen" as="section" aria-label="Exercise" class="bg-card sticky top-[72px] z-10 rounded-[2rem] shadow-md">
-          <UiCollapsibleTrigger class="group flex w-full items-center justify-between gap-3 rounded-t-[2rem] px-6 py-4 text-left sm:px-8" :class="!contextOpen ? 'rounded-b-[2rem]' : ''">
-            <span class="text-muted-foreground text-xs font-bold tracking-wide uppercase">Exercise</span>
-            <ChevronDown class="text-muted-foreground size-4 shrink-0 transition-transform group-data-[state=open]:rotate-180" />
+  <div v-if="s && content" class="grid min-h-[calc(100dvh-64px)] items-start" :class="inlineRail ? 'lg:grid-cols-[minmax(0,1fr)_400px]' : ''">
+    <!-- Main workspace: non-sticky exercise prompt above a full-height solution sheet -->
+    <div class="flex min-h-[calc(100dvh-64px)] min-w-0 flex-col">
+      <div class="mx-auto w-full max-w-[820px] flex-1 px-5 pt-6 pb-12 sm:px-8">
+        <!-- Calm, collapsible exercise prompt that scrolls naturally out of the way while writing -->
+        <UiCollapsible v-model:open="contextOpen" as="section" aria-label="Exercise" class="bg-card/80 border-border/80 rounded-2xl border shadow-xs">
+          <UiCollapsibleTrigger class="group flex w-full items-center justify-between gap-3 px-5 py-3.5 text-left sm:px-6">
+            <span class="flex min-w-0 items-center gap-2.5">
+              <span class="text-muted-foreground shrink-0 text-[11px] font-bold tracking-wider uppercase">Exercise</span>
+              <span class="text-muted-foreground/50 shrink-0 text-xs" aria-hidden="true">·</span>
+              <span class="text-foreground/85 truncate text-sm font-semibold">{{ task.topic }}</span>
+            </span>
+            <span class="text-muted-foreground inline-flex shrink-0 items-center gap-1 text-xs font-medium">
+              <span class="hidden sm:inline">{{ contextOpen ? "Hide" : "Show" }}</span>
+              <ChevronDown class="size-4 transition-transform group-data-[state=open]:rotate-180" />
+            </span>
           </UiCollapsibleTrigger>
-          <UiCollapsibleContent class="px-6 pb-6 sm:px-8 sm:pb-8">
+          <UiCollapsibleContent class="border-border/60 border-t px-5 py-4 sm:px-6 sm:py-5">
             <TaskContext :content="content" hide-label />
           </UiCollapsibleContent>
         </UiCollapsible>
-        <Reveal :y="22" class="pt-10"><AttemptEditor ref="editor" :content="content" :error="error" /></Reveal>
+
+        <Reveal :y="16" class="pt-7">
+          <AttemptEditor ref="editor" :content="content" :error="error" />
+        </Reveal>
       </div>
 
-      <!-- Same place and shape on every screen of the session: back/secondary on the left, the next step on the right -->
-      <div class="bg-background/90 sticky bottom-0 z-20 border-t backdrop-blur-xl">
-        <div class="mx-auto flex w-full max-w-[760px] items-center justify-between gap-3 px-5 py-3 sm:px-8">
-          <UiButton variant="outline" size="lg" class="max-sm:h-11 max-sm:px-3.5 max-sm:has-[>svg]:px-3.5 max-sm:gap-1.5" :aria-expanded="helpOpen" @click="helpOpen = !helpOpen">
-            <MessageCircle /> {{ helpOpen ? "Hide the tutor" : "Ask the tutor" }}
+      <!-- Bottom action bar: secondary on the left, review CTA on the right -->
+      <div class="bg-background/92 border-border/75 sticky bottom-0 z-20 border-t backdrop-blur-xl">
+        <div class="mx-auto flex w-full max-w-[820px] items-center justify-between gap-3 px-5 py-2.5 sm:px-8">
+          <UiButton variant="outline" size="lg" class="max-sm:h-10 max-sm:px-3.5 max-sm:has-[>svg]:px-3.5 max-sm:gap-1.5" :aria-expanded="helpOpen" @click="helpOpen = !helpOpen">
+            <PanelRight class="size-4" /> {{ helpOpen ? "Hide sidebar" : "Open sidebar" }}
           </UiButton>
-          <UiButton size="lg" class="max-sm:h-11 max-sm:px-3.5 max-sm:has-[>svg]:px-3.5 max-sm:gap-1.5" @click="review">Review my attempt <ArrowRight /></UiButton>
+          <UiButton size="lg" class="max-sm:h-10 max-sm:px-3.5 max-sm:has-[>svg]:px-3.5 max-sm:gap-1.5" @click="review">Review my attempt <ArrowRight /></UiButton>
         </div>
       </div>
     </div>
 
-    <!-- Tutor, docked to the right edge (wide screens) -->
+    <!-- Docked 3-tab sidebar (wide screens), flush with the session header -->
     <AnimatePresence>
       <Motion
         v-if="inlineRail"
         key="rail"
-        :initial="{ opacity: 0, x: 40 }"
+        :initial="{ opacity: 0, x: 32 }"
         :animate="{ opacity: 1, x: 0 }"
-        :exit="{ opacity: 0, x: 40 }"
-        :transition="{ type: 'spring', stiffness: 320, damping: 32 }"
-        class="bg-card text-foreground sticky top-[72px] h-[calc(100dvh-72px)] min-h-[480px] overflow-hidden border-l"
+        :exit="{ opacity: 0, x: 32 }"
+        :transition="{ type: 'spring', stiffness: 340, damping: 34 }"
+        class="bg-card border-border/75 text-foreground sticky top-[64px] h-[calc(100dvh-64px)] overflow-hidden border-l"
         as="aside"
-        aria-label="Tutor"
+        aria-label="Workspace sidebar"
       >
         <TutorRail :content="content" @focus-step="focusStep" />
       </Motion>
     </AnimatePresence>
 
-    <!-- Tutor sheet (narrow) -->
+    <!-- Sidebar sheet (narrow screens) -->
     <UiSheet v-model:open="sheetOpen">
       <UiSheetContent side="right" class="bg-card text-foreground w-full gap-0 border-0 p-0 sm:max-w-[440px]">
-        <UiSheetHeader class="sr-only"><UiSheetTitle>Tutor</UiSheetTitle><UiSheetDescription>Ask the tutor questions and use hints.</UiSheetDescription></UiSheetHeader>
+        <UiSheetHeader class="sr-only"><UiSheetTitle>Workspace sidebar</UiSheetTitle><UiSheetDescription>Tutor chat, timeline, and personal notes.</UiSheetDescription></UiSheetHeader>
         <TutorRail v-if="sheetOpen" :content="content" sheet @focus-step="focusStep" />
       </UiSheetContent>
     </UiSheet>

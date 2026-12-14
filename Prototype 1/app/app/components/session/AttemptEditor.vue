@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChevronDown, Flag, NotebookPen, Sparkles } from "@lucide/vue";
+import { Flag, Sparkles } from "@lucide/vue";
 import type { TaskContent } from "~/data/types";
 import { currentGap, hasOpenGap, isStale, latestReview } from "~/domain/session";
 
@@ -108,16 +108,5 @@ const hasMath = (b: string | undefined) => !!b && /\$[^$\n]+\$/.test(b);
         </div>
       </li>
     </ol>
-
-    <!-- Free scratch space: not reviewed, not part of the attempt steps or the reflection -->
-    <UiCollapsible class="border-foreground/10 mt-2 rounded-2xl border">
-      <UiCollapsibleTrigger class="group flex w-full items-center justify-between gap-3 px-5 py-3.5 text-left">
-        <span class="flex items-center gap-2 text-sm font-semibold"><NotebookPen class="size-4" /> Notes <span class="text-muted-foreground font-normal">(not reviewed)</span></span>
-        <ChevronDown class="text-muted-foreground size-4 transition-transform group-data-[state=open]:rotate-180" />
-      </UiCollapsibleTrigger>
-      <UiCollapsibleContent class="px-5 pb-5">
-        <UiTextarea v-model="s.notes" class="bg-card min-h-[90px] text-[15px]" placeholder="Just for you." aria-label="Notes, not reviewed" />
-      </UiCollapsibleContent>
-    </UiCollapsible>
   </section>
 </template>
