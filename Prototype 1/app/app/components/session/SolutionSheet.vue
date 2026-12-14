@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import {
   Bold,
-  Code,
   CodeXml,
   Heading2,
   Heading3,
@@ -45,6 +44,7 @@ const wrapperRef = ref<HTMLElement | null>(null);
 // Slash-command menu state
 interface SlashItem {
   id: string;
+  group: "Insert" | "Format";
   label: string;
   description: string;
   keywords: string;
@@ -56,7 +56,8 @@ const slashOpen = ref(false);
 const slashQuery = ref("");
 const slashIndex = ref(0);
 const slashRange = ref<{ from: number; to: number } | null>(null);
-const slashPos = ref({ top: 0, left: 0 });
+// Where the "/" was typed, relative to the sheet: the menu's anchor
+const slashAnchor = ref({ top: 0, left: 0, height: 0 });
 
 const filled = computed(() => s.value.blocks.map((b) => !!b.trim()));
 const stepLabels = computed(() => props.content.steps.map((st) => st.label));
@@ -105,27 +106,16 @@ const editor = useEditor({
     Placeholder.configure({
       showOnlyCurrent: false,
       includeChildren: true,
+      // Only an empty step shows a placeholder, on its first line. New empty lines stay empty.
       placeholder: ({ node, pos, editor: ed }) => {
-        if (node.type.name === "heading") return "Heading";
-        if (node.type.name === "paragraph") {
-          // If this paragraph sits directly after a step heading, show that step's helpful placeholder
-          const resolved = ed.state.doc.resolve(pos);
-          if (resolved.depth === 0) {
-            const index = resolved.index(0);
-            if (index > 0) {
-              const prev = ed.state.doc.child(index - 1);
-              const stepIdx = prev?.attrs?.stepIndex;
-              if (prev?.type.name === "heading" && typeof stepIdx === "number" && props.content.steps[stepIdx]) {
-                return props.content.steps[stepIdx]!.placeholder;
-              }
-            }
-          }
-          // For any other focused empty paragraph, subtly advertise slash commands & math
-          const sel = ed.state.selection;
-          if (sel.from >= pos && sel.to <= pos + node.nodeSize) {
-            return "Type / for blocks, or $…$ for math";
-          }
-        }
+        if (node.type.name === "heading") return node.attrs.stepIndex == null ? "Heading" : "";
+        if (node.type.name !== "paragraph") return "";
+        const resolved = ed.state.doc.resolve(pos);
+        if (resolved.depth !== 0) return "";
+        const index = resolved.index(0);
+        const prev = index > 0 ? ed.state.doc.child(index - 1) : null;
+        const stepIdx = prev?.attrs?.stepIndex;
+        if (prev?.type.name === "heading" && typeof stepIdx === "number" && !filled.value[stepIdx]) return "Write your solution here";
         return "";
       },
     }),
@@ -185,78 +175,98 @@ const editor = useEditor({
   },
 });
 
+/**
+ * Formulas open their own editor as soon as they are inserted. Tiptap's focus() refocuses the sheet one frame
+ * later, which would close that editor again, so these insert without it.
+ */
+function insertInlineMath() {
+  editor.value?.chain().insertContent({ type: "inlineMath", attrs: { latex: "" } }).run();
+}
+function insertBlockMath() {
+  editor.value?.chain().insertContent({ type: "blockMath", attrs: { latex: "" } }).run();
+}
+
 const slashItems = computed<SlashItem[]>(() => {
   const ed = editor.value;
   if (!ed) return [];
   return [
     {
       id: "inline-math",
+      group: "Insert",
       label: "Inline math",
-      description: "Formula inside text ($x^2$)",
+      description: "A formula inside a sentence",
       keywords: "math formula equation latex inline $",
       icon: Sigma,
-      run: () => ed.chain().focus().insertContent({ type: "inlineMath", attrs: { latex: "" } }).run(),
+      run: insertInlineMath,
     },
     {
       id: "block-math",
+      group: "Insert",
       label: "Equation block",
-      description: "Centered display math ($$…$$)",
+      description: "A formula on its own line",
       keywords: "math equation display block latex $$",
       icon: SquareRadical,
-      run: () => ed.chain().focus().insertContent({ type: "blockMath", attrs: { latex: "" } }).run(),
+      run: insertBlockMath,
     },
     {
       id: "code-block",
+      group: "Insert",
       label: "Code block",
-      description: "Formatted code snippet",
+      description: "Code with highlighting",
       keywords: "code snippet python pseudocode block",
       icon: CodeXml,
       run: () => ed.chain().focus().toggleCodeBlock({ language: "python" }).run(),
     },
     {
       id: "h2",
+      group: "Format",
       label: "Heading 2",
-      description: "Major section heading",
+      description: "Section heading",
       keywords: "heading h2 title section",
       icon: Heading2,
       run: () => ed.chain().focus().toggleHeading({ level: 2 }).run(),
     },
     {
       id: "h3",
+      group: "Format",
       label: "Heading 3",
-      description: "Subheading or case label",
+      description: "Smaller heading, e.g. for a case",
       keywords: "heading h3 subheading case",
       icon: Heading3,
       run: () => ed.chain().focus().toggleHeading({ level: 3 }).run(),
     },
     {
       id: "bullet-list",
+      group: "Format",
       label: "Bullet list",
-      description: "Unordered list of points",
+      description: "A simple list",
       keywords: "bullet list ul points",
       icon: List,
       run: () => ed.chain().focus().toggleBulletList().run(),
     },
     {
       id: "ordered-list",
+      group: "Format",
       label: "Numbered list",
-      description: "Sequential numbered steps",
+      description: "A list with numbers",
       keywords: "numbered ordered list ol steps",
       icon: ListOrdered,
       run: () => ed.chain().focus().toggleOrderedList().run(),
     },
     {
       id: "quote",
+      group: "Format",
       label: "Quote",
-      description: "Highlighted note or claim",
+      description: "Set a claim apart",
       keywords: "quote callout blockquote claim",
       icon: Quote,
       run: () => ed.chain().focus().toggleBlockquote().run(),
     },
     {
       id: "divider",
+      group: "Insert",
       label: "Divider",
-      description: "Subtle horizontal separator",
+      description: "A thin line",
       keywords: "divider hr line separator",
       icon: Minus,
       run: () => ed.chain().focus().setHorizontalRule().run(),
@@ -266,14 +276,26 @@ const slashItems = computed<SlashItem[]>(() => {
 
 const filteredSlashItems = computed(() => {
   const q = slashQuery.value.trim().toLowerCase();
-  if (!q) return slashItems.value;
-  return slashItems.value.filter(
+  const all = [...slashItems.value].sort((a, b) => (a.group === b.group ? 0 : a.group === "Insert" ? -1 : 1));
+  if (!q) return all;
+  return all.filter(
     (item) =>
       item.label.toLowerCase().includes(q) ||
       item.description.toLowerCase().includes(q) ||
       item.keywords.includes(q),
   );
 });
+
+const slashGroups = computed(() =>
+  (["Insert", "Format"] as const)
+    .map((name) => ({ name, items: filteredSlashItems.value.filter((i) => i.group === name) }))
+    .filter((g) => g.items.length),
+);
+const slashMenuOpen = computed(() => slashOpen.value && filteredSlashItems.value.length > 0);
+// Keeps the item chosen with the arrow keys in view inside the menu's own scroll area
+watch(slashIndex, () =>
+  nextTick(() => document.querySelector<HTMLElement>("[data-slash-item][data-active]")?.scrollIntoView({ block: "nearest" })),
+);
 
 function closeSlash() {
   slashOpen.value = false;
@@ -300,20 +322,14 @@ function updateSlashMenu(ed: CoreEditor) {
   const from = selection.from - slashLen;
   const to = selection.from;
 
+  if (slashQuery.value !== query) slashIndex.value = 0;
   slashQuery.value = query;
   slashRange.value = { from, to };
-  slashIndex.value = 0;
 
-  // Position relative to wrapper
-  const coords = ed.view.coordsAtPos(selection.from);
+  // Anchor the menu at the "/" so it stays put while the filter is typed
+  const coords = ed.view.coordsAtPos(from);
   const rect = wrapperRef.value?.getBoundingClientRect();
-  if (rect) {
-    const left = Math.max(12, Math.min(coords.left - rect.left, rect.width - 268));
-    slashPos.value = {
-      top: coords.bottom - rect.top + 8,
-      left,
-    };
-  }
+  if (rect) slashAnchor.value = { top: coords.top - rect.top, left: coords.left - rect.left, height: coords.bottom - coords.top };
   slashOpen.value = true;
 }
 
@@ -322,9 +338,7 @@ function executeSlashItem(item: SlashItem) {
   if (!ed) return;
   const range = slashRange.value;
   closeSlash();
-  if (range) {
-    ed.chain().focus().deleteRange(range).run();
-  }
+  if (range) ed.chain().deleteRange(range).run();
   item.run();
 }
 
@@ -409,204 +423,106 @@ function setStepText(i: number, text: string) {
 defineExpose({ focusStep, setStepText });
 
 const toolBtn =
-  "inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/6 hover:text-foreground disabled:opacity-35";
+  "inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/6 hover:text-foreground disabled:opacity-35 [&_svg]:size-4";
+const toolBtnText =
+  "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2 text-[13px] font-semibold text-muted-foreground transition-colors hover:bg-foreground/6 hover:text-foreground [&_svg]:size-4";
 const toolBtnActive = "bg-foreground/8 text-foreground";
 </script>
 
 <template>
   <div ref="wrapperRef" class="bg-card border-border relative rounded-2xl border shadow-small">
-    <!-- Subtle, calm formatting toolbar -->
+    <!-- One slim toolbar, pinned under the header while you write. Headings, quotes and dividers live in the / menu. -->
     <div
       v-if="editor"
-      class="border-border/70 flex flex-wrap items-center gap-0.5 rounded-t-2xl border-b px-3 py-2"
+      class="bg-card/95 border-border sticky top-[64px] z-10 flex items-center gap-0.5 overflow-x-auto rounded-t-2xl border-b px-2.5 py-1.5 backdrop-blur-xl sm:px-4"
       role="toolbar"
       aria-label="Solution formatting"
     >
-      <button
-        type="button"
-        :class="[toolBtn, editor.isActive('heading', { level: 2 }) ? toolBtnActive : '']"
-        title="Heading 2"
-        aria-label="Heading 2"
-        @click="editor.chain().focus().toggleHeading({ level: 2 }).run()"
-      >
-        <Heading2 class="size-4" />
+      <button type="button" :class="[toolBtnText, editor.isActive('inlineMath') ? toolBtnActive : '']" title="Formula in a sentence" aria-label="Insert inline math" @click="insertInlineMath">
+        <Sigma /> Math
+      </button>
+      <button type="button" :class="toolBtnText" title="Formula on its own line" aria-label="Insert equation block" @click="insertBlockMath">
+        <SquareRadical /> <span class="max-sm:hidden">Equation</span>
       </button>
       <button
         type="button"
-        :class="[toolBtn, editor.isActive('heading', { level: 3 }) ? toolBtnActive : '']"
-        title="Heading 3"
-        aria-label="Heading 3"
-        @click="editor.chain().focus().toggleHeading({ level: 3 }).run()"
-      >
-        <Heading3 class="size-4" />
-      </button>
-
-      <span class="bg-border mx-1 h-4 w-px" aria-hidden="true" />
-
-      <button
-        type="button"
-        :class="[toolBtn, editor.isActive('bold') ? toolBtnActive : '']"
-        title="Bold (⌘B)"
-        aria-label="Bold"
-        @click="editor.chain().focus().toggleBold().run()"
-      >
-        <Bold class="size-4" />
-      </button>
-      <button
-        type="button"
-        :class="[toolBtn, editor.isActive('italic') ? toolBtnActive : '']"
-        title="Italic (⌘I)"
-        aria-label="Italic"
-        @click="editor.chain().focus().toggleItalic().run()"
-      >
-        <Italic class="size-4" />
-      </button>
-      <button
-        type="button"
-        :class="[toolBtn, editor.isActive('code') ? toolBtnActive : '']"
-        title="Inline code"
-        aria-label="Inline code"
-        @click="editor.chain().focus().toggleCode().run()"
-      >
-        <Code class="size-4" />
-      </button>
-
-      <span class="bg-border mx-1 h-4 w-px" aria-hidden="true" />
-
-      <button
-        type="button"
-        :class="[toolBtn, editor.isActive('bulletList') ? toolBtnActive : '']"
-        title="Bullet list"
-        aria-label="Bullet list"
-        @click="editor.chain().focus().toggleBulletList().run()"
-      >
-        <List class="size-4" />
-      </button>
-      <button
-        type="button"
-        :class="[toolBtn, editor.isActive('orderedList') ? toolBtnActive : '']"
-        title="Numbered list"
-        aria-label="Numbered list"
-        @click="editor.chain().focus().toggleOrderedList().run()"
-      >
-        <ListOrdered class="size-4" />
-      </button>
-      <button
-        type="button"
-        :class="[toolBtn, editor.isActive('blockquote') ? toolBtnActive : '']"
-        title="Quote"
-        aria-label="Quote"
-        @click="editor.chain().focus().toggleBlockquote().run()"
-      >
-        <Quote class="size-4" />
-      </button>
-
-      <span class="bg-border mx-1 h-4 w-px" aria-hidden="true" />
-
-      <button
-        type="button"
-        class="text-muted-foreground hover:bg-foreground/7 hover:text-foreground inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-semibold transition-colors"
-        title="Insert inline math ($…$)"
-        aria-label="Insert inline math"
-        @click="editor.chain().focus().insertContent({ type: 'inlineMath', attrs: { latex: '' } }).run()"
-      >
-        <Sigma class="size-3.5" />
-        <span class="hidden sm:inline">Math</span>
-      </button>
-      <button
-        type="button"
-        class="text-muted-foreground hover:bg-foreground/7 hover:text-foreground inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-semibold transition-colors"
-        title="Insert equation block ($$…$$)"
-        aria-label="Insert equation block"
-        @click="editor.chain().focus().insertContent({ type: 'blockMath', attrs: { latex: '' } }).run()"
-      >
-        <SquareRadical class="size-3.5" />
-        <span class="hidden sm:inline">Equation</span>
-      </button>
-      <button
-        type="button"
-        :class="[
-          'text-muted-foreground hover:bg-foreground/7 hover:text-foreground inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-semibold transition-colors',
-          editor.isActive('codeBlock') ? toolBtnActive : '',
-        ]"
-        title="Insert code block"
+        :class="[toolBtnText, editor.isActive('codeBlock') ? toolBtnActive : '']"
+        title="Code block"
         aria-label="Insert code block"
         @click="editor.chain().focus().toggleCodeBlock({ language: 'python' }).run()"
       >
-        <CodeXml class="size-3.5" />
-        <span class="hidden sm:inline">Code</span>
+        <CodeXml /> <span class="max-sm:hidden">Code</span>
       </button>
 
-      <span class="bg-border mx-1 hidden h-4 w-px sm:inline-block" aria-hidden="true" />
+      <span class="bg-border mx-1.5 h-4 w-px shrink-0" aria-hidden="true" />
 
-      <button
-        type="button"
-        :class="toolBtn"
-        :disabled="!editor.can().undo()"
-        title="Undo"
-        aria-label="Undo"
-        @click="editor.chain().focus().undo().run()"
-      >
-        <Undo2 class="size-3.5" />
-      </button>
-      <button
-        type="button"
-        :class="toolBtn"
-        :disabled="!editor.can().redo()"
-        title="Redo"
-        aria-label="Redo"
-        @click="editor.chain().focus().redo().run()"
-      >
-        <Redo2 class="size-3.5" />
-      </button>
+      <button type="button" :class="[toolBtn, editor.isActive('bold') ? toolBtnActive : '']" title="Bold (Ctrl+B)" aria-label="Bold" @click="editor.chain().focus().toggleBold().run()"><Bold /></button>
+      <button type="button" :class="[toolBtn, editor.isActive('italic') ? toolBtnActive : '']" title="Italic (Ctrl+I)" aria-label="Italic" @click="editor.chain().focus().toggleItalic().run()"><Italic /></button>
+      <button type="button" :class="[toolBtn, editor.isActive('bulletList') ? toolBtnActive : '']" title="Bullet list" aria-label="Bullet list" @click="editor.chain().focus().toggleBulletList().run()"><List /></button>
+      <button type="button" :class="[toolBtn, editor.isActive('orderedList') ? toolBtnActive : '']" title="Numbered list" aria-label="Numbered list" @click="editor.chain().focus().toggleOrderedList().run()"><ListOrdered /></button>
 
-      <span class="text-muted-foreground ml-auto hidden pr-1 text-xs md:inline">
-        Type <kbd class="bg-foreground/6 rounded px-1 py-0.5 font-mono text-[11px]">/</kbd> for blocks
-      </span>
+      <span class="flex-1" />
+      <button type="button" :class="[toolBtn, 'max-sm:hidden']" :disabled="!editor.can().undo()" title="Undo (Ctrl+Z)" aria-label="Undo" @click="editor.chain().focus().undo().run()"><Undo2 /></button>
+      <button type="button" :class="[toolBtn, 'max-sm:hidden']" :disabled="!editor.can().redo()" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" @click="editor.chain().focus().redo().run()"><Redo2 /></button>
     </div>
 
-    <!-- Continuous Notion-like paper canvas -->
-    <div class="min-h-[440px] cursor-text px-6 py-6 sm:px-9 sm:py-8" @click="editor?.commands.focus()">
+    <!-- The writing surface: generous margins, and tall enough to fill the screen -->
+    <div class="min-h-[max(420px,calc(100dvh-330px))] cursor-text px-6 pt-7 pb-16 sm:px-12 sm:pt-10" @click="editor?.commands.focus()">
       <EditorContent :editor="editor" @click.stop />
     </div>
 
-    <!-- Notion-style slash command menu -->
-    <div
-      v-if="slashOpen && filteredSlashItems.length"
-      class="bg-popover border-border/90 absolute z-40 w-64 overflow-hidden rounded-xl border p-1.5 shadow-medium"
-      :style="{ top: `${slashPos.top}px`, left: `${slashPos.left}px` }"
-      role="listbox"
-      aria-label="Insert block"
-      @mousedown.prevent
-    >
-      <p class="text-muted-foreground px-2.5 pt-1 pb-1.5 text-xs font-semibold">Insert block</p>
-      <button
-        v-for="(item, idx) in filteredSlashItems"
-        :key="item.id"
-        type="button"
-        role="option"
-        :aria-selected="idx === slashIndex"
-        class="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors"
-        :class="idx === slashIndex ? 'bg-accent text-foreground' : 'text-foreground/85 hover:bg-accent/60'"
-        @mouseenter="slashIndex = idx"
-        @click="executeSlashItem(item)"
+    <!-- "/" menu: a shadcn Popover + Command anchored at the slash. It flips and scrolls inside itself, so the page never grows. -->
+    <UiPopover :open="slashMenuOpen" @update:open="(open: boolean) => !open && closeSlash()">
+      <UiPopoverAnchor as-child>
+        <span
+          class="pointer-events-none absolute w-px"
+          :style="{ top: `${slashAnchor.top}px`, left: `${slashAnchor.left}px`, height: `${slashAnchor.height}px` }"
+          aria-hidden="true"
+        />
+      </UiPopoverAnchor>
+      <UiPopoverContent
+        side="bottom"
+        align="start"
+        :side-offset="6"
+        :collision-padding="12"
+        class="w-72 overflow-hidden rounded-xl p-0 shadow-medium"
+        @open-auto-focus.prevent
+        @close-auto-focus.prevent
+        @mousedown.prevent
       >
-        <span class="bg-background border-border/80 grid size-7 shrink-0 place-items-center rounded-md border">
-          <component :is="item.icon" class="size-3.5" />
-        </span>
-        <span class="min-w-0">
-          <span class="block text-xs leading-tight font-semibold">{{ item.label }}</span>
-          <span class="text-muted-foreground block truncate text-[11px]">{{ item.description }}</span>
-        </span>
-      </button>
-    </div>
+        <UiCommand :highlight-on-hover="false" class="rounded-xl">
+          <UiCommandList aria-label="Insert block" class="max-h-[min(320px,calc(var(--reka-popover-content-available-height)-8px))] p-1">
+            <UiCommandGroup v-for="g in slashGroups" :key="g.name" :heading="g.name">
+              <UiCommandItem
+                v-for="item in g.items"
+                :key="item.id"
+                :value="item.id"
+                data-slash-item
+                :data-active="filteredSlashItems.indexOf(item) === slashIndex ? '' : undefined"
+                class="data-[highlighted]:bg-transparent data-[active]:bg-accent gap-3 rounded-lg px-2 py-1.5"
+                @mousemove="slashIndex = filteredSlashItems.indexOf(item)"
+                @select.prevent="executeSlashItem(item)"
+              >
+                <span class="bg-card border-border grid size-8 shrink-0 place-items-center rounded-md border">
+                  <component :is="item.icon" class="text-foreground size-4" />
+                </span>
+                <span class="min-w-0">
+                  <span class="block text-[13px] leading-tight font-semibold">{{ item.label }}</span>
+                  <span class="text-muted-foreground block truncate text-xs">{{ item.description }}</span>
+                </span>
+              </UiCommandItem>
+            </UiCommandGroup>
+          </UiCommandList>
+        </UiCommand>
+      </UiPopoverContent>
+    </UiPopover>
   </div>
 </template>
 
 <style scoped>
 /* Notion-style notebook typography & structured step headings */
 :deep(.solution-prose) {
-  font-size: 16px;
+  font-size: 17px;
   line-height: 1.75;
   color: var(--foreground);
 }
@@ -776,6 +692,10 @@ const toolBtnActive = "bg-foreground/8 text-foreground";
   padding-left: 0.9rem;
   margin: 0.6rem 0;
   color: var(--muted-foreground);
+}
+
+:deep(.solution-prose .code-token) {
+  color: var(--shiki-light);
 }
 
 :deep(.solution-prose code:not(pre code)) {

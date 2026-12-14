@@ -138,7 +138,7 @@ function target(id: string) {
                   app.status(t.id) === 'finished'
                     ? 'bg-student text-student-foreground'
                     : app.status(t.id) === 'inprogress'
-                      ? 'bg-brand-soft text-brand-foreground'
+                      ? 'bg-primary text-primary-foreground group-hover:bg-primary-hover pr-3'
                       : 'bg-card text-foreground shadow-xs'
                 "
               >

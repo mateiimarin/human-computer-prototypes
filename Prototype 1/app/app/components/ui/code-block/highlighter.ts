@@ -10,9 +10,11 @@ export interface HighlightedToken {
 // Add the languages you need. Each one loads the first time it is used.
 const languages = {
   bash: () => import("shiki/langs/shellscript.mjs"),
+  cpp: () => import("shiki/langs/cpp.mjs"),
   css: () => import("shiki/langs/css.mjs"),
   diff: () => import("shiki/langs/diff.mjs"),
   html: () => import("shiki/langs/html.mjs"),
+  java: () => import("shiki/langs/java.mjs"),
   javascript: () => import("shiki/langs/javascript.mjs"),
   json: () => import("shiki/langs/json.mjs"),
   jsx: () => import("shiki/langs/jsx.mjs"),
@@ -27,7 +29,10 @@ const languages = {
 
 const aliases: Record<string, keyof typeof languages> = {
   js: "javascript",
+  "c++": "cpp",
   md: "markdown",
+  // Pseudocode in the exercises reads like Python, so it borrows its grammar
+  pseudocode: "python",
   py: "python",
   sh: "bash",
   shell: "bash",

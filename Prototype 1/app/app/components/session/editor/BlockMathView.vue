@@ -49,17 +49,23 @@ function commit(moveCursorAfter = false) {
   const cleaned = draft.value.trim();
   if (!cleaned) {
     props.deleteNode();
-    props.editor.commands.focus();
+    props.editor.view.focus();
     return;
   }
   props.updateAttributes({ latex: cleaned });
   editing.value = false;
   if (moveCursorAfter) {
-    const pos = typeof props.getPos === "function" ? props.getPos() : undefined;
-    if (typeof pos === "number") {
-      props.editor.commands.setTextSelection(pos + props.node.nodeSize);
-    }
-    props.editor.commands.focus();
+    // Continue writing on the line after the equation, adding one if the next block isn't a paragraph
+    let pos: number | undefined;
+    props.editor.state.doc.descendants((n, p) => {
+      if (pos !== undefined) return false;
+      if (n === props.node) pos = p;
+    });
+    if (pos === undefined) return;
+    const after = pos + props.node.nodeSize;
+    if (props.editor.state.doc.nodeAt(after)?.type.name !== "paragraph") props.editor.commands.insertContentAt(after, { type: "paragraph" });
+    props.editor.commands.setTextSelection(after + 1);
+    props.editor.view.focus();
   }
 }
 
@@ -80,9 +86,8 @@ function onKeydown(e: KeyboardEvent) {
 }
 
 onMounted(() => {
-  if (editing.value) {
-    nextTick(() => textareaRef.value?.focus());
-  }
+  // A new, empty equation takes the focus. Two frames let the editor finish moving its own focus first.
+  if (editing.value) requestAnimationFrame(() => requestAnimationFrame(() => textareaRef.value?.focus()));
 });
 </script>
 
@@ -93,8 +98,8 @@ onMounted(() => {
       role="button"
       tabindex="0"
       title="Click to edit equation"
-      class="hover:bg-muted/60 border-border/60 cursor-pointer overflow-x-auto rounded-xl border bg-background/40 px-4 py-3 text-center transition-colors"
-      :class="selected ? 'ring-ring/50 border-ring/60 ring-2' : ''"
+      class="hover:bg-muted cursor-pointer overflow-x-auto rounded-xl px-4 py-3 text-center transition-colors"
+      :class="selected ? 'bg-brand-soft ring-brand/40 ring-2' : ''"
       @click.stop="openEditor"
       @keydown.enter.prevent="openEditor"
     >
@@ -104,7 +109,7 @@ onMounted(() => {
 
     <div
       v-else
-      class="border-ring/50 bg-background/70 overflow-hidden rounded-xl border shadow-xs"
+      class="border-brand/50 bg-card ring-brand/15 overflow-hidden rounded-xl border shadow-xs ring-3"
       @click.stop
     >
       <!-- Live rendered preview -->
@@ -126,22 +131,10 @@ onMounted(() => {
           @keydown="onKeydown"
         />
         <div class="mt-2 flex items-center justify-between gap-2">
-          <span class="text-muted-foreground text-[11px]">LaTeX display equation · ⌘↵ to finish</span>
+          <span class="text-muted-foreground flex items-center gap-1 text-xs"><UiKbd>Ctrl</UiKbd> <UiKbd>Enter</UiKbd> to finish</span>
           <div class="flex items-center gap-1.5">
-            <button
-              type="button"
-              class="text-muted-foreground hover:text-destructive hover:bg-danger-surface inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium transition-colors"
-              @click="deleteNode()"
-            >
-              <Trash2 class="size-3" /> Remove
-            </button>
-            <button
-              type="button"
-              class="bg-foreground text-background hover:bg-foreground/90 inline-flex h-7 items-center gap-1 rounded-md px-2.5 text-xs font-semibold transition-colors"
-              @click="commit(true)"
-            >
-              <Check class="size-3" /> Done
-            </button>
+            <UiButton variant="ghost" size="xs" class="text-muted-foreground hover:text-destructive rounded-lg" @click="deleteNode()"><Trash2 /> Remove</UiButton>
+            <UiButton size="xs" class="rounded-lg" @click="commit(true)"><Check /> Done</UiButton>
           </div>
         </div>
       </div>

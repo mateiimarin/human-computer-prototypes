@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { ArrowRight, History, Lightbulb, Lock, MessageCircle, NotebookPen, Send } from "@lucide/vue";
+import { ArrowRight, ArrowUp, History, Lightbulb, Lock, MessageCircle, NotebookPen, PanelRightClose } from "@lucide/vue";
+import { useMediaQuery } from "@vueuse/core";
+import { animate } from "motion-v";
 import type { TaskContent } from "~/data/types";
 import {
   answerQuestion,
@@ -9,7 +11,6 @@ import {
   displayOrigin,
   hasPendingQuestion,
   hasWork,
-  hintsLabel,
   isHintRequest,
   isQuestion,
   nextStepToTry,
@@ -33,7 +34,7 @@ const emit = defineEmits<{ focusStep: [step: number] }>();
 
 const s = useSession();
 const ai = useAi();
-const { tab: activeTab } = useTutorPanel();
+const { tab: activeTab, open: panelOpen } = useTutorPanel();
 const notice = ref("");
 const thinking = ref(false);
 const scroller = ref<HTMLElement>();
@@ -50,26 +51,92 @@ const checkStep = computed(() => {
   return last === -1 ? null : last;
 });
 
-/** Replaces the hint button: one line on how to get a hint and how many are left. */
-const hintLine = computed(() => {
-  if (s.value.budget === 0) return "Hints are off. The tutor won't give full answers.";
-  const left = remainingHints(s.value);
-  if (left === 0) return "No hints left. The tutor won't give full answers.";
-  return `Type “hint” for a hint · ${left} of ${hintsLabel(s.value.budget)} left`;
-});
+/** Why the Hint action is off, if it is. How many hints are left is in the header chip. */
+const hintBlocked = computed(() =>
+  s.value.budget === 0 ? "You chose to work without hints" : remainingHints(s.value) === 0 ? "No hints left" : "",
+);
 
 const request = computed({
   get: () => s.value.tutorDraft,
   set: (v) => (s.value.tutorDraft = v),
 });
 const placeholder = computed(() =>
-  pending.value ? `Answer to unlock hint ${s.value.revealedHints.length + 1}…` : "Ask the tutor, or type “hint”…",
+  pending.value ? `Answer to unlock hint ${s.value.revealedHints.length + 1}…` : "Ask the tutor…",
 );
 
 function toBottom() {
   nextTick(() => scroller.value?.scrollTo({ top: scroller.value.scrollHeight, behavior: "smooth" }));
 }
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/*
+ * Sending works like Messages: the bubble leaves from where the text sat in the chat bar and glides into its
+ * place, while the conversation above moves up by the same spring. A copy of the bubble flies above everything
+ * (so the chat's scroll area can't clip it) and hands over to the real one when it lands.
+ */
+const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
+const chatList = ref<HTMLElement>();
+const flying = ref<number | null>(null);
+const spring = { type: "spring", stiffness: 380, damping: 34, mass: 0.9 } as const;
+// Messages that were already there when the panel opened don't animate in
+const firstNew = ref(Number.POSITIVE_INFINITY);
+onMounted(() => (firstNew.value = s.value.chat.length));
+// The typing dots wait until the sent bubble has landed
+const typing = ref(false);
+let typingTimer: ReturnType<typeof setTimeout> | undefined;
+watch(thinking, (on) => {
+  clearTimeout(typingTimer);
+  if (on) typingTimer = setTimeout(() => (typing.value = true), 420);
+  else typing.value = false;
+});
+
+/** Where the text starts inside the chat bar, so the bubble can start there. */
+function composerOrigin() {
+  const el = document.getElementById("tutor-input");
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  const cs = getComputedStyle(el);
+  return { left: r.left + parseFloat(cs.paddingLeft), top: r.top + parseFloat(cs.paddingTop) };
+}
+
+async function flyIn(index: number, origin: { left: number; top: number } | null, oldTop: number) {
+  await nextTick();
+  const sc = scroller.value;
+  if (!sc) return;
+  sc.scrollTop = sc.scrollHeight;
+  const shift = sc.scrollTop - oldTop;
+  const bubble = sc.querySelector<HTMLElement>(`[data-chat-index="${index}"] [data-slot="bubble"]`);
+  const content = bubble?.querySelector<HTMLElement>('[data-slot="bubble-content"]');
+  if (!origin || !bubble || !content || reduceMotion.value) return;
+
+  const end = bubble.getBoundingClientRect();
+  const pad = getComputedStyle(content);
+  const clone = bubble.cloneNode(true) as HTMLElement;
+  Object.assign(clone.style, {
+    position: "fixed",
+    left: `${end.left}px`,
+    top: `${end.top}px`,
+    width: `${end.width}px`,
+    maxWidth: "none",
+    margin: "0",
+    zIndex: "60",
+    pointerEvents: "none",
+  });
+  clone.setAttribute("aria-hidden", "true");
+  document.body.appendChild(clone);
+  flying.value = index;
+  if (shift > 0 && chatList.value) animate(chatList.value, { y: [shift, 0] }, spring);
+  try {
+    await animate(
+      clone,
+      { x: [origin.left - parseFloat(pad.paddingLeft) - end.left, 0], y: [origin.top - parseFloat(pad.paddingTop) - end.top, 0] },
+      spring,
+    );
+  } finally {
+    clone.remove();
+    if (flying.value === index) flying.value = null;
+  }
+}
 
 watch(activeTab, (next) => {
   if (next === "tutor") toBottom();
@@ -97,29 +164,34 @@ async function send(raw: string, opts: { about?: number | null; mode?: TutorMode
     return;
   }
   notice.value = "";
+  const origin = composerOrigin();
+  const oldTop = scroller.value?.scrollTop ?? 0;
   request.value = "";
   const about = opts.about ?? null;
   const past = ai.history(s.value);
   youSay(s.value, typed, about);
   thinking.value = true;
-  toBottom();
+  // The reply waits for the sent bubble to land, however fast it comes back
+  const landing = flyIn(s.value.chat.length - 1, origin, oldTop).catch(() => undefined);
 
   try {
     if (!opts.mode && isHintRequest(typed)) {
       const n = requestHint(s.value, props.content);
       if (n) {
         const r = await ai.hint(s.value, n, past);
+        await landing;
         if (r.error !== undefined) failed(typed, false, r.error);
         else deliverHint(s.value, props.content, n, r.data.text);
-      } else await wait(400);
+      } else await Promise.all([wait(400), landing]);
     } else if (!opts.mode && pending.value && !answerRequest.test(typed) && !isQuestion(typed)) {
       // Answering the unlock question is local: any non-empty answer counts, nothing is marked.
       // A question goes to the tutor instead, and the unlock question stays open.
-      await wait(500);
+      await Promise.all([wait(500), landing]);
       answerQuestion(s.value, props.content, typed);
     } else {
       const mode = opts.mode ?? "chat";
       const res = await ai.tutor(s.value, mode, typed, about, past);
+      await landing;
       if (res.error !== undefined) return failed(typed, !!opts.mode, res.error);
       const r = res.data;
       const step = r.step ?? (mode === "notation" ? null : nextStepToTry(s.value, props.content));
@@ -132,7 +204,7 @@ async function send(raw: string, opts: { about?: number | null; mode?: TutorMode
   }
 }
 
-function quick(mode: Exclude<TutorMode, "chat">) {
+function quick(mode: "check" | "start") {
   if (mode === "check") {
     const n = checkStep.value;
     if (n === null) {
@@ -141,8 +213,15 @@ function quick(mode: Exclude<TutorMode, "chat">) {
     }
     return send(`Check my step ${n + 1}.`, { about: n, mode });
   }
-  if (mode === "start") return send("I don't know where to start.", { mode });
-  return send("Explain this notation.", { about: s.value.activeStep, mode });
+  return send("I don't know where to start.", { mode });
+}
+/** Asks for the next hint, exactly as typing "hint" would. */
+function askHint() {
+  if (hintBlocked.value) {
+    notice.value = `${hintBlocked.value}.`;
+    return;
+  }
+  return send("Hint, please.");
 }
 
 function selectTab(next: SidebarTab) {
@@ -158,8 +237,8 @@ const quickClass =
 <template>
   <div class="flex h-full min-h-0 flex-col">
     <!-- 3-tab switcher: Tutor, Timeline, Notes -->
-    <div class="border-border flex-none border-b px-4 py-3" :class="sheet ? 'pr-12' : ''">
-      <div class="bg-muted grid grid-cols-3 gap-1 rounded-full p-1" role="tablist" aria-label="Sidebar sections">
+    <div class="border-border flex flex-none items-center gap-2 border-b px-4 py-3" :class="sheet ? 'pr-12' : ''">
+      <div class="bg-muted grid flex-1 grid-cols-3 gap-1 rounded-full p-1" role="tablist" aria-label="Sidebar sections">
         <button
           id="tab-tutor"
           type="button"
@@ -209,6 +288,12 @@ const quickClass =
           <span v-if="hasNotes" class="bg-forest size-1.5 rounded-full" aria-hidden="true" />
         </button>
       </div>
+      <UiTooltip v-if="!sheet">
+        <UiTooltipTrigger as-child>
+          <UiButton variant="ghost" size="icon-sm" class="text-muted-foreground hover:text-foreground shrink-0" aria-label="Hide sidebar" @click="panelOpen = false"><PanelRightClose /></UiButton>
+        </UiTooltipTrigger>
+        <UiTooltipContent>Hide sidebar</UiTooltipContent>
+      </UiTooltip>
     </div>
 
     <!-- TAB 1: TUTOR -->
@@ -227,8 +312,15 @@ const quickClass =
           </p>
         </div>
 
+        <div ref="chatList">
         <UiMessageGroup class="gap-5">
-          <UiMessage v-for="(m, i) in s.chat" :key="i" :align="m.role === 'you' ? 'end' : 'start'">
+          <UiMessage
+            v-for="(m, i) in s.chat"
+            :key="i"
+            :data-chat-index="i"
+            :align="m.role === 'you' ? 'end' : 'start'"
+            :class="[flying === i ? 'opacity-0' : '', m.role === 'tutor' && i >= firstNew ? 'msg-in' : '']"
+          >
             <UiMessageContent>
               <!-- The student's messages are dark bubbles on the right; the tutor's are soft gray on the left -->
               <UiBubble v-if="m.role === 'you'" variant="default" align="end">
@@ -250,12 +342,15 @@ const quickClass =
             </UiMessageContent>
           </UiMessage>
 
-          <UiMessage v-if="thinking">
+          <UiMessage v-if="typing" class="msg-in">
             <UiMessageContent>
-              <p class="text-muted-foreground flex items-center gap-2 text-sm"><UiSpinner class="size-4" /> <span class="shimmer">Thinking…</span></p>
+              <p class="bg-muted flex h-9 w-fit items-center gap-1 rounded-2xl rounded-bl-md px-4" role="status" aria-label="The tutor is thinking">
+                <span v-for="d in 3" :key="d" class="typing-dot bg-muted-foreground/70 size-1.5 rounded-full" :style="{ animationDelay: `${(d - 1) * 160}ms` }" />
+              </p>
             </UiMessageContent>
           </UiMessage>
         </UiMessageGroup>
+        </div>
       </div>
 
       <!-- Quick actions, right above the composer -->
@@ -264,27 +359,34 @@ const quickClass =
           Check step<span v-if="checkStep !== null">&nbsp;{{ checkStep + 1 }}</span>
         </button>
         <button type="button" :class="quickClass" :disabled="thinking" @click="quick('start')">Where do I start?</button>
-        <button type="button" :class="quickClass" :disabled="thinking" @click="quick('notation')">Explain notation</button>
+        <button type="button" :class="quickClass" :disabled="thinking || !!hintBlocked" :title="hintBlocked" @click="askHint"><Lightbulb class="size-3.5" /> Hint</button>
       </div>
 
       <!-- Composer -->
       <form class="flex-none space-y-2 px-4 pb-4" @submit.prevent="send(request)">
         <p v-if="notice" role="alert" class="bg-warning text-warning-foreground rounded-xl px-3 py-2 text-xs font-medium">{{ notice }}</p>
-        <UiInputGroup class="bg-card rounded-2xl">
+        <UiInputGroup class="bg-card rounded-xl">
           <UiLabel for="tutor-input" class="sr-only">Message to the tutor</UiLabel>
           <UiInputGroupTextarea
             id="tutor-input"
             v-model="request"
-            rows="2"
-            class="max-h-36 min-h-[52px] text-sm"
+            rows="1"
+            class="max-h-32 min-h-10 px-3 py-2.5 text-sm leading-5"
             :placeholder="placeholder"
             @keydown.enter.exact.prevent="send(request)"
           />
-          <UiInputGroupAddon align="block-end" class="justify-end">
-            <UiInputGroupButton type="submit" variant="default" size="icon-sm" class="rounded-full" aria-label="Send to tutor" :disabled="thinking"><Send /></UiInputGroupButton>
+          <UiInputGroupAddon align="inline-end" class="self-end pb-1.5">
+            <UiInputGroupButton
+              type="submit"
+              variant="default"
+              size="icon-xs"
+              class="size-7 rounded-full transition-opacity"
+              :class="request.trim() ? '' : 'opacity-40'"
+              aria-label="Send to tutor"
+              :disabled="thinking"
+            ><ArrowUp class="size-4" /></UiInputGroupButton>
           </UiInputGroupAddon>
         </UiInputGroup>
-        <p class="text-muted-foreground flex items-center gap-1.5 px-1 text-xs"><Lightbulb class="size-3 shrink-0" /> {{ hintLine }}</p>
       </form>
     </div>
 
@@ -367,3 +469,38 @@ const quickClass =
     </div>
   </div>
 </template>
+
+<style scoped>
+/* The tutor's reply grows in from its corner, like an incoming message */
+.msg-in {
+  animation: msg-in 380ms cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+  transform-origin: bottom left;
+}
+@keyframes msg-in {
+  from {
+    opacity: 0;
+    transform: scale(0.85) translateY(6px);
+  }
+}
+.typing-dot {
+  animation: typing 1.1s ease-in-out infinite;
+}
+@keyframes typing {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .msg-in,
+  .typing-dot {
+    animation: none;
+  }
+}
+</style>

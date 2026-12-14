@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { EllipsisVertical, PenLine, RotateCcw, SlidersHorizontal, X } from "@lucide/vue";
+import { ArrowRight, EllipsisVertical, Lightbulb, PanelRightOpen, RotateCcw, SlidersHorizontal, X } from "@lucide/vue";
 import { toast } from "vue-sonner";
 import { phases } from "~/lib/journey";
 import { hintsLabel, remainingHints, shareByYou } from "~/domain/session";
@@ -11,7 +11,10 @@ const task = computed(() => app.task(id.value));
 const s = useSession();
 const content = useTaskContent();
 const assist = useAssistDialog();
+const { open: sidebarOpen } = useTutorPanel();
+const { reviewHandler } = useWorkActions();
 const restartOpen = ref(false);
+const detailsOpen = ref(false);
 
 const current = computed(() => Math.max(0, phases.findIndex((p) => route.path.endsWith(`/${p.id}`))));
 const reach = computed(() => {
@@ -21,15 +24,27 @@ const reach = computed(() => {
 function href(i: number) {
   return `/task/${id.value}/${phases[i]!.id}`;
 }
-// Assistance only matters while working; review and reflection don't offer help to change
-const showAgreement = computed(() => s.value?.started && current.value === 1);
-// The one place that shows how many hints are left
-const agreement = computed(() =>
-  !s.value ? "" : s.value.budget === 0 ? hintsLabel(0) : `${remainingHints(s.value)} of ${hintsLabel(s.value.budget)} left`,
+const onWork = computed(() => !!s.value?.started && current.value === 1);
+// Hints only matter while working; review and reflection don't offer help to change
+const showHints = onWork;
+const hintsLeft = computed(() => (s.value ? remainingHints(s.value) : 0));
+/** Long form, for the details and for screen readers. */
+const hintsText = computed(() =>
+  !s.value ? "" : s.value.budget === 0 ? hintsLabel(0) : `${hintsLeft.value} of ${hintsLabel(s.value.budget)} left`,
 );
-// "% done by me" (Milestone 3 optimization: in the header, where it informs without pulling attention from the work).
-// Shown once there is something to count, on every screen but the reflection, which has the full picture.
+// "% done by you": shown once there is something to count, on every screen but the reflection, which has the full picture.
 const share = computed(() => (s.value?.started && content.value && current.value !== 3 ? shareByYou(s.value, content.value) : null));
+const showChip = computed(() => share.value !== null || showHints.value);
+const chipLabel = computed(() =>
+  [share.value !== null ? `${share.value}% done by you` : "", showHints.value ? hintsText.value : "", "Show details"].filter(Boolean).join(". "),
+);
+// Progress ring in the chip
+const RING = 2 * Math.PI * 6;
+
+function changeHints() {
+  detailsOpen.value = false;
+  assist.open.value = true;
+}
 function startOver() {
   app.startOver(id.value);
   restartOpen.value = false;
@@ -41,18 +56,21 @@ function startOver() {
 <template>
   <div class="flex min-h-dvh flex-col">
     <header class="bg-background/90 border-border sticky top-0 z-30 border-b backdrop-blur-xl">
-      <div class="mx-auto flex h-[64px] w-full max-w-[1600px] items-center gap-3 px-4 sm:px-6">
-        <UiTooltip>
-          <UiTooltipTrigger as-child>
-            <UiButton variant="ghost" size="icon" class="size-9" aria-label="Leave this exercise. Your work is kept." @click="navigateTo('/')"><X class="size-4" /></UiButton>
-          </UiTooltipTrigger>
-          <UiTooltipContent>Leave. Your work is kept.</UiTooltipContent>
-        </UiTooltip>
-        <div class="hidden min-w-0 lg:block">
-          <p class="truncate text-[15px] leading-tight font-semibold">{{ task?.title }}</p>
+      <div class="relative mx-auto flex h-[64px] w-full max-w-[1600px] items-center gap-2 px-3 sm:gap-3 sm:px-6">
+        <!-- Left: leave + title -->
+        <div class="flex min-w-0 flex-1 items-center gap-2">
+          <UiTooltip>
+            <UiTooltipTrigger as-child>
+              <UiButton variant="ghost" size="icon" class="size-9 shrink-0" aria-label="Leave this exercise. Your work is kept." @click="navigateTo('/')"><X class="size-4" /></UiButton>
+            </UiTooltipTrigger>
+            <UiTooltipContent>Leave. Your work is kept.</UiTooltipContent>
+          </UiTooltip>
+          <p class="hidden min-w-0 truncate text-[15px] leading-tight font-semibold xl:block">{{ task?.title }}</p>
+          <span class="text-muted-foreground truncate text-sm font-semibold max-sm:hidden md:hidden">{{ phases[current]!.label }}<span class="max-sm:hidden"> · {{ current + 1 }} of {{ phases.length }}</span></span>
         </div>
 
-        <nav aria-label="Session progress" class="mx-auto hidden md:block">
+        <!-- Center: the four phases, centered on the screen rather than in the space left over -->
+        <nav aria-label="Session progress" class="absolute top-1/2 left-1/2 hidden -translate-x-1/2 -translate-y-1/2 md:block">
           <ol class="bg-foreground/6 flex items-center gap-1 rounded-full p-1">
             <li v-for="(p, i) in phases" :key="p.id">
               <component
@@ -71,48 +89,77 @@ function startOver() {
             </li>
           </ol>
         </nav>
-        <span class="text-muted-foreground ml-auto text-sm font-semibold md:hidden">Step {{ current + 1 }} of {{ phases.length }} · {{ phases[current]!.label }}</span>
 
-        <div class="ml-auto flex items-center gap-2 md:ml-0">
+        <!-- Right: one compact status chip, the sidebar (when hidden), the menu, and the main action in the corner -->
+        <div class="flex flex-1 items-center justify-end gap-1.5 sm:gap-2">
           <Transition enter-active-class="transition duration-500 ease-out" enter-from-class="translate-y-1 opacity-0">
-            <UiTooltip v-if="share !== null">
-              <UiTooltipTrigger as-child>
-                <p
-                  class="border-border hidden h-9 items-center gap-2 rounded-full border px-3.5 text-xs font-semibold whitespace-nowrap sm:flex"
-                  tabindex="0"
-                  :aria-label="`${share} percent of this exercise so far is your own work.`"
-                  data-testid="done-by-me"
+            <div v-if="showChip" class="flex">
+            <UiPopover v-model:open="detailsOpen">
+              <UiPopoverTrigger as-child>
+                <button
+                  type="button"
+                  data-testid="progress-chip"
+                  class="border-border hover:bg-muted data-[state=open]:bg-muted flex h-9 shrink-0 items-center gap-2 rounded-full border px-3 text-[13px] font-semibold tabular-nums transition-colors"
+                  :aria-label="chipLabel"
                 >
-                  <PenLine class="text-forest size-3.5" />
-                  <span class="relative h-1.5 w-10 overflow-hidden rounded-full bg-foreground/10 max-sm:hidden" aria-hidden="true">
-                    <span class="bg-forest absolute inset-y-0 left-0 rounded-full transition-[width] duration-700" :style="{ width: `${share}%` }" />
+                  <template v-if="share !== null">
+                    <svg viewBox="0 0 16 16" class="size-4 -rotate-90" aria-hidden="true">
+                      <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="2.5" class="text-foreground/10" />
+                      <circle cx="8" cy="8" r="6" fill="none" stroke="var(--forest)" stroke-width="2.5" stroke-linecap="round" :stroke-dasharray="RING" :stroke-dashoffset="RING * (1 - share / 100)" class="transition-[stroke-dashoffset] duration-700" />
+                    </svg>
+                    <span>{{ share }}%</span>
+                  </template>
+                  <span v-if="share !== null && showHints" class="bg-border h-4 w-px" aria-hidden="true" />
+                  <span v-if="showHints" class="flex items-center gap-1" :class="hintsLeft === 0 ? 'text-muted-foreground' : ''">
+                    <Lightbulb class="text-brand-deep size-3.5" />
+                    <template v-if="s.budget === 0">Off</template>
+                    <span v-else>{{ hintsLeft }}<span class="text-muted-foreground font-medium">/{{ s.budget }}</span></span>
                   </span>
-                  {{ share }}% done by me
-                </p>
-              </UiTooltipTrigger>
-              <UiTooltipContent class="max-w-64">How much of this exercise you wrote yourself, counting hints and tutor questions. Not a measure of understanding.</UiTooltipContent>
-            </UiTooltip>
+                </button>
+              </UiPopoverTrigger>
+              <UiPopoverContent align="end" :side-offset="8" class="w-80 rounded-2xl p-0 shadow-medium">
+                <div v-if="share !== null" class="space-y-2 p-4">
+                  <div class="flex items-baseline justify-between gap-3">
+                    <p class="text-sm font-semibold">Done by you</p>
+                    <p class="text-forest text-sm font-bold tabular-nums">{{ share }}%</p>
+                  </div>
+                  <div class="bg-foreground/8 h-1.5 overflow-hidden rounded-full" aria-hidden="true">
+                    <div class="bg-forest h-full rounded-full transition-[width] duration-700" :style="{ width: `${share}%` }" />
+                  </div>
+                  <p class="text-muted-foreground text-[13px] leading-relaxed">How much of this exercise you wrote yourself, counting hints and tutor questions. Not a measure of understanding.</p>
+                </div>
+                <div v-if="showHints" class="space-y-2 p-4" :class="share !== null ? 'border-border border-t' : ''">
+                  <div class="flex items-baseline justify-between gap-3">
+                    <p class="text-sm font-semibold">Hints</p>
+                    <p class="text-sm font-bold tabular-nums">{{ hintsText }}</p>
+                  </div>
+                  <p class="text-muted-foreground text-[13px] leading-relaxed">
+                    {{ s.budget === 0 ? "You chose to work without hints. The tutor still answers questions, never with the full answer." : "Ask the tutor for one with the Hint button. Each hint is unlocked by a short question." }}
+                  </p>
+                  <UiButton variant="outline" size="sm" class="mt-1 w-full" @click="changeHints"><SlidersHorizontal /> Change hints</UiButton>
+                </div>
+              </UiPopoverContent>
+            </UiPopover>
+            </div>
           </Transition>
-          <Transition enter-active-class="transition duration-500 ease-out" enter-from-class="translate-y-1 opacity-0">
-            <button
-              v-if="showAgreement"
-              class="border-border hover:bg-foreground/5 hidden h-9 items-center gap-2 rounded-full border px-3.5 text-xs font-semibold transition-colors lg:flex"
-              :aria-label="`Hints: ${agreement}. Change hints.`"
-              @click="assist.open.value = true"
-            >
-              <SlidersHorizontal class="text-muted-foreground size-3.5" /> {{ agreement }} <span class="text-muted-foreground font-medium">· Change</span>
-            </button>
-          </Transition>
+
+          <UiTooltip v-if="onWork && !sidebarOpen">
+            <UiTooltipTrigger as-child>
+              <UiButton variant="ghost" size="icon-sm" class="shrink-0" aria-label="Open sidebar" @click="sidebarOpen = true"><PanelRightOpen /></UiButton>
+            </UiTooltipTrigger>
+            <UiTooltipContent>Tutor, timeline and notes</UiTooltipContent>
+          </UiTooltip>
+
           <UiDropdownMenu>
             <UiDropdownMenuTrigger as-child>
-              <UiButton variant="ghost" size="icon" class="size-9" aria-label="Session menu"><EllipsisVertical class="size-4" /></UiButton>
+              <UiButton variant="ghost" size="icon-sm" class="shrink-0" aria-label="Session menu"><EllipsisVertical /></UiButton>
             </UiDropdownMenuTrigger>
             <UiDropdownMenuContent align="end" class="w-56 rounded-2xl p-1.5">
-              <UiDropdownMenuItem v-if="showAgreement" class="rounded-xl py-2.5 lg:hidden" @select="assist.open.value = true"><SlidersHorizontal /> Change hints</UiDropdownMenuItem>
-              <UiDropdownMenuSeparator v-if="showAgreement" class="lg:hidden" />
               <UiDropdownMenuItem variant="destructive" class="rounded-xl py-2.5" @select="restartOpen = true"><RotateCcw /> Start over</UiDropdownMenuItem>
             </UiDropdownMenuContent>
           </UiDropdownMenu>
+
+          <UiButton v-if="onWork" size="sm" class="shrink-0 max-sm:px-3.5" aria-label="Review my attempt" @click="reviewHandler?.()">Review <ArrowRight class="max-sm:hidden" /></UiButton>
         </div>
       </div>
     </header>

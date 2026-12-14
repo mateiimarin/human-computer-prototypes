@@ -8,18 +8,15 @@ export const t6: TaskContent = {
   steps: [
     {
       label: "State & base cases",
-      scaffold: "Define what $W(k)$ counts and determine the smallest base values needed.",
-      placeholder: "Define $W(k)$ clearly and give the base cases…",
+      scaffold: "Say in words what $W(k)$ counts. Then count the ways to reach steps $1$ and $2$ by hand.",
     },
     {
       label: "Recurrence relation",
-      scaffold: "Partition all valid ways to reach step $k$ by the size of the final move.",
-      placeholder: "Write $W(k)$ in terms of earlier values and explain why no way is missed or double-counted…",
+      scaffold: "Group the ways to reach step $k$ by their last move: $1$ step or $2$ steps. Where were you just before?",
     },
     {
       label: "Evaluation & complexity",
-      scaffold: "State the bottom-up order in which $W(k)$ is computed and its time complexity.",
-      placeholder: "Describe how to compute $W(n)$ without recomputation and give the time complexity…",
+      scaffold: "Fill in $W(1), W(2), \\dots, W(n)$ in order. How much work does each new value take?",
     },
   ],
   hints: [

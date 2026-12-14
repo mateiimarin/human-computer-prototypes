@@ -33,28 +33,27 @@ async function copyCode() {
 </script>
 
 <template>
-  <NodeViewWrapper class="bg-foreground/[0.04] border-border/70 my-3 overflow-hidden rounded-xl border">
-    <div
-      class="border-border/60 flex items-center justify-between gap-2 border-b px-3 py-1.5 select-none"
-      contenteditable="false"
-    >
-      <select
-        v-model="selectedLang"
-        aria-label="Code block language"
-        class="text-muted-foreground hover:text-foreground cursor-pointer bg-transparent font-mono text-[11.5px] font-medium outline-none"
-      >
-        <option v-for="lang in languages" :key="lang.value" :value="lang.value">{{ lang.label }}</option>
-      </select>
-      <button
-        type="button"
-        class="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium transition-colors"
-        @click="copyCode"
-      >
-        <Check v-if="copied" class="text-forest size-3" />
-        <Copy v-else class="size-3" />
+  <NodeViewWrapper class="code-sheet bg-muted border-border my-4 overflow-hidden rounded-xl border">
+    <div class="flex items-center justify-between gap-2 py-1 pr-1.5 pl-1 select-none" contenteditable="false">
+      <!-- shadcn Select instead of the browser's native picker -->
+      <UiSelect v-model="selectedLang">
+        <UiSelectTrigger
+          size="sm"
+          aria-label="Code block language"
+          class="text-muted-foreground hover:text-foreground h-7 gap-1 border-0 bg-transparent px-2 text-xs font-semibold shadow-none hover:bg-foreground/6 data-[state=open]:bg-foreground/6"
+        >
+          <UiSelectValue />
+        </UiSelectTrigger>
+        <UiSelectContent align="start" class="min-w-40 rounded-xl p-1">
+          <UiSelectItem v-for="lang in languages" :key="lang.value" :value="lang.value" class="rounded-lg text-[13px]">{{ lang.label }}</UiSelectItem>
+        </UiSelectContent>
+      </UiSelect>
+      <UiButton variant="ghost" size="xs" class="text-muted-foreground hover:text-foreground h-7 rounded-lg font-semibold" @click="copyCode">
+        <Check v-if="copied" class="text-forest" />
+        <Copy v-else />
         {{ copied ? "Copied" : "Copy" }}
-      </button>
+      </UiButton>
     </div>
-    <pre class="overflow-x-auto px-4 py-3 font-mono text-[13.5px] leading-relaxed"><NodeViewContent as="code" class="block min-h-[1.5em]" /></pre>
+    <pre class="border-border bg-card overflow-x-auto border-t px-4 py-3.5 font-mono text-[13.5px] leading-relaxed"><NodeViewContent as="code" class="block min-h-[1.5em]" /></pre>
   </NodeViewWrapper>
 </template>

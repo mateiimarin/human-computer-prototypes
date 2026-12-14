@@ -8,18 +8,15 @@ export const t2: TaskContent = {
   steps: [
     {
       label: "Base case",
-      scaffold: "Evaluate the expression for the smallest allowed n.",
-      placeholder: "Evaluate the expression for the first value of n…",
+      scaffold: "Put $n=1$ into $n^3-n$ and check whether the result is a multiple of $3$.",
     },
     {
       label: "Induction hypothesis",
-      scaffold: "Write the assumption as an equation with an integer.",
-      placeholder: "Write what you assume about k, with a name for the multiple…",
+      scaffold: "Give the multiple a name, for example $k^3-k=3m$ for some integer $m$.",
     },
     {
       label: "Induction step",
-      scaffold: "Expand the expression for k + 1 and look for the assumed part.",
-      placeholder: "Expand the expression for k + 1 and show where the hypothesis enters…",
+      scaffold: "Expand $(k+1)^3-(k+1)$, then group the terms so that $k^3-k$ appears on its own.",
     },
   ],
   hints: [

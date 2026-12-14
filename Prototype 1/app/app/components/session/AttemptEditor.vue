@@ -15,10 +15,10 @@ const gap = computed(() => currentGap(s.value, props.content));
 const gapStep = computed(() => (open.value ? gap.value.step : null));
 const attempt = computed(() => (review.value?.version ?? 0) + (stale.value || !review.value ? 1 : 0));
 
-/** One line under the title: what to do, or where the last review left things. */
+/** One line under the title, only once there has been a review: where it left things. */
 const status = computed(() => {
   const v = review.value?.version;
-  if (!v) return { gap: false, text: "Write each step in your own words. Put math between $ signs." };
+  if (!v) return null;
   if (open.value)
     return {
       gap: true,
@@ -37,29 +37,31 @@ defineExpose({ focusStep });
 
 <template>
   <section aria-labelledby="attempt-title" class="space-y-4">
-    <header class="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
-      <div class="space-y-1">
-        <p v-if="attempt > 1" class="text-muted-foreground text-sm font-semibold">Attempt {{ attempt }}</p>
-        <h1 id="attempt-title" class="font-display text-[1.75rem] leading-tight font-bold sm:text-[2rem]">Your attempt</h1>
-        <p
-          class="flex items-start gap-2 text-sm leading-snug"
-          :class="status.gap ? 'text-warning-foreground font-medium' : 'text-muted-foreground'"
-          role="status"
-        >
-          <Flag v-if="status.gap" class="mt-0.5 size-4 shrink-0" />
-          <span>
-            {{ status.text }}
-            <NuxtLink v-if="status.gap" :to="`/task/${id}/review`" class="ml-1 font-semibold underline underline-offset-4">See the feedback</NuxtLink>
-          </span>
-        </p>
+    <header class="flex items-center justify-between gap-4">
+      <div class="flex min-w-0 items-center gap-2.5">
+        <h1 id="attempt-title" class="font-display text-xl leading-tight font-bold sm:text-[1.375rem]">Your attempt</h1>
+        <span v-if="attempt > 1" class="bg-card border-border text-muted-foreground rounded-full border px-2.5 py-0.5 text-xs font-semibold">Attempt {{ attempt }}</span>
       </div>
 
       <!-- Independent of the set-up choice, so step hints can be toggled cleanly at any time -->
-      <label class="text-muted-foreground hover:text-foreground flex items-center gap-2 pb-0.5 text-sm font-medium transition-colors">
+      <label class="text-muted-foreground hover:text-foreground flex shrink-0 cursor-pointer items-center gap-2 text-sm font-medium transition-colors">
         <UiSwitch v-model="s.scaffoldVisible" aria-label="Show step hints" />
         Step hints
       </label>
     </header>
+
+    <p
+      v-if="status"
+      class="-mt-1 flex items-start gap-2 text-sm leading-snug"
+      :class="status.gap ? 'text-warning-foreground font-medium' : 'text-muted-foreground'"
+      role="status"
+    >
+      <Flag v-if="status.gap" class="mt-0.5 size-4 shrink-0" />
+      <span>
+        {{ status.text }}
+        <NuxtLink v-if="status.gap" :to="`/task/${id}/review`" class="ml-1 font-semibold underline underline-offset-4">See the feedback</NuxtLink>
+      </span>
+    </p>
 
     <Transition enter-active-class="transition duration-300" enter-from-class="-translate-y-2 opacity-0">
       <p v-if="error" role="alert" class="bg-warning text-warning-foreground rounded-xl px-4 py-3 text-sm font-medium">{{ error }}</p>

@@ -22,18 +22,15 @@ export const t7: TaskContent = {
   steps: [
     {
       label: "Initialization",
-      scaffold: "State the invariant about the search window $a[lo \\dots hi]$ and verify it before the first iteration.",
-      placeholder: "State what the window $a[lo \\dots hi]$ guarantees and check $lo = 0, hi = n - 1$…",
+      scaffold: "Say what the window $a[lo \\dots hi]$ promises about where $x$ can be. Check it for $lo=0$ and $hi=n-1$.",
     },
     {
       label: "Maintenance",
-      scaffold: "Use the sorted order of $a$ to show that discarding either half preserves the invariant.",
-      placeholder: "Handle $a[mid] < x$ and $a[mid] > x$ using the fact that $a$ is sorted…",
+      scaffold: "Handle $a[mid]<x$ and $a[mid]>x$ separately. Use the sorted order to say why the dropped half can't hold $x$.",
     },
     {
       label: "Termination",
-      scaffold: "Explain why the loop must terminate and what the invariant implies if it exits with $lo > hi$.",
-      placeholder: "Show the window shrinks each iteration, then conclude when $lo > hi$…",
+      scaffold: "Show that $hi-lo$ shrinks every iteration. When $lo>hi$ the window is empty: what does that mean for $x$?",
     },
   ],
   hints: [

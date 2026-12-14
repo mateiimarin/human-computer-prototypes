@@ -17,18 +17,15 @@ export const t4: TaskContent = {
   steps: [
     {
       label: "Initialization",
-      scaffold: "State the invariant, then show it holds before the first iteration.",
-      placeholder: "State your invariant, then check it before the first iteration…",
+      scaffold: "Say what $m$ holds compared with the part of $a$ read so far. Check it when $i=1$ and $m=a[0]$.",
     },
     {
       label: "Maintenance",
-      scaffold: "Assume it holds before an iteration. Show it holds before the next one.",
-      placeholder: "Assume the invariant before iteration i and show it holds after…",
+      scaffold: "Assume the invariant just before $a[i]$ is read. Treat $a[i]>m$ and $a[i]\\leq m$ as two cases.",
     },
     {
       label: "Termination",
-      scaffold: "Use the invariant at the moment the loop ends.",
-      placeholder: "Say what the invariant gives you when the loop stops…",
+      scaffold: "The loop stops when $i=n$. Put $i=n$ into your invariant and compare it with what the function returns.",
     },
   ],
   hints: [

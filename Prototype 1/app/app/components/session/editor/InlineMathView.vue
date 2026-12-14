@@ -2,126 +2,132 @@
 import katex from "katex";
 import { nodeViewProps, NodeViewWrapper } from "@tiptap/vue-3";
 
+/**
+ * Inline formula. The LaTeX is edited in a shadcn Popover rather than inside the text: the popover lives outside
+ * the editor's DOM, so the editor can't take the keystrokes or the focus away while the formula is typed.
+ */
 const props = defineProps(nodeViewProps);
 
-const editing = ref(!String(props.node.attrs.latex ?? "").trim());
-const draft = ref(String(props.node.attrs.latex ?? ""));
-const inputRef = ref<HTMLInputElement | null>(null);
+const latex = computed(() => String(props.node.attrs.latex ?? ""));
+const editing = ref(false);
+const draft = ref(latex.value);
+const field = ref<HTMLElement | null>(null);
+let cancelled = false;
 
-watch(
-  () => props.node.attrs.latex,
-  (val) => {
-    const str = String(val ?? "");
-    if (!editing.value) draft.value = str;
-  },
-);
-
-const rendered = computed(() => {
-  const src = (editing.value ? draft.value : String(props.node.attrs.latex ?? "")).trim();
-  if (!src) return { ok: true, html: "" };
+function render(src: string) {
+  if (!src.trim()) return { ok: true, html: "" };
   try {
-    return {
-      ok: true,
-      html: katex.renderToString(src, {
-        displayMode: false,
-        output: "htmlAndMathml",
-        trust: false,
-        strict: "ignore",
-        throwOnError: true,
-      }),
-    };
+    return { ok: true, html: katex.renderToString(src, { displayMode: false, output: "htmlAndMathml", trust: false, strict: "ignore", throwOnError: true }) };
   } catch {
-    return { ok: false, html: src };
+    return { ok: false, html: "" };
   }
-});
+}
+const shown = computed(() => render(latex.value));
+const preview = computed(() => render(draft.value));
 
 function openEditor() {
-  draft.value = String(props.node.attrs.latex ?? "");
+  draft.value = latex.value;
+  cancelled = false;
   editing.value = true;
+}
+function focusField() {
   nextTick(() => {
-    inputRef.value?.focus();
-    inputRef.value?.select();
+    const input = field.value?.querySelector("input");
+    input?.focus();
+    input?.select();
   });
 }
 
-function commit(moveCursorAfter = false) {
-  const cleaned = draft.value.trim();
-  if (!cleaned) {
+/** This formula's position in the document. getPos() can point just past an inline view, so it is checked. */
+function position() {
+  const p = typeof props.getPos === "function" ? props.getPos() : undefined;
+  if (typeof p !== "number") return undefined;
+  const doc = props.editor.state.doc;
+  for (const c of [p, p - 1]) if (c >= 0 && doc.nodeAt(c)?.type.name === "inlineMath") return c;
+  return undefined;
+}
+/** Puts the caret at `pos` and focuses the sheet straight away, so the next keystroke lands in the text. */
+function caretAt(pos: number) {
+  props.editor.commands.setTextSelection(pos);
+  props.editor.view.focus();
+}
+
+/** Saves the formula (an empty one is removed) and puts the caret back after it when asked. */
+function close(save: boolean, moveCaretAfter: boolean) {
+  editing.value = false;
+  const value = draft.value.trim();
+  if ((save && !value) || (!save && !latex.value.trim())) {
+    const pos = position();
     props.deleteNode();
-    props.editor.commands.focus();
+    if (pos !== undefined) caretAt(pos);
     return;
   }
-  props.updateAttributes({ latex: cleaned });
-  editing.value = false;
-  if (moveCursorAfter) {
-    const pos = typeof props.getPos === "function" ? props.getPos() : undefined;
-    if (typeof pos === "number") {
-      props.editor.commands.setTextSelection(pos + props.node.nodeSize);
-    }
-    props.editor.commands.focus();
-  }
+  const pos = position();
+  if (save && value !== latex.value) props.updateAttributes({ latex: value });
+  if (moveCaretAfter && pos !== undefined) caretAt(pos + 1);
+}
+
+function onOpenChange(open: boolean) {
+  if (open) return openEditor();
+  // Closed by a click outside (saves) or Escape (cancels)
+  if (editing.value) close(!cancelled, cancelled);
 }
 
 function onKeydown(e: KeyboardEvent) {
   if (e.key === "Enter" || e.key === "Tab") {
     e.preventDefault();
-    commit(true);
-  } else if (e.key === "Escape") {
-    e.preventDefault();
-    if (!String(props.node.attrs.latex ?? "").trim()) {
-      props.deleteNode();
-    } else {
-      draft.value = String(props.node.attrs.latex ?? "");
-      editing.value = false;
-    }
-    props.editor.commands.focus();
+    close(true, true);
   } else if (e.key === "Backspace" && !draft.value) {
     e.preventDefault();
-    props.deleteNode();
-    props.editor.commands.focus();
+    close(true, true);
   }
 }
 
 onMounted(() => {
-  if (editing.value) {
-    nextTick(() => inputRef.value?.focus());
-  }
+  // A new, empty formula opens straight away. Two frames let the editor finish moving its own focus first.
+  if (!latex.value.trim()) requestAnimationFrame(() => requestAnimationFrame(openEditor));
 });
 </script>
 
 <template>
-  <NodeViewWrapper as="span" class="relative mx-0.5 inline-flex items-baseline align-baseline">
-    <span
-      v-if="!editing"
-      role="button"
-      tabindex="0"
-      title="Click to edit math"
-      class="hover:bg-guidance/70 inline-flex cursor-pointer items-baseline rounded-md px-1 py-0.5 transition-colors"
-      :class="selected ? 'bg-guidance ring-ring/50 ring-2' : 'bg-foreground/[0.035]'"
-      @click.stop="openEditor"
-      @keydown.enter.prevent="openEditor"
-    >
-      <span v-if="rendered.ok && rendered.html" v-html="rendered.html" />
-      <span v-else class="bg-danger-surface text-destructive rounded px-1 font-mono text-xs">${{ node.attrs.latex }}$</span>
-    </span>
-
-    <span
-      v-else
-      class="bg-card border-ring/60 inline-flex items-center gap-1 rounded-lg border px-1.5 py-0.5 shadow-sm"
-      @click.stop
-    >
-      <span class="text-muted-foreground font-mono text-xs select-none">$</span>
-      <input
-        ref="inputRef"
-        v-model="draft"
-        type="text"
-        aria-label="LaTeX inline equation"
-        placeholder="x^2 + 1"
-        class="text-foreground w-28 min-w-[4rem] bg-transparent font-mono text-[13px] outline-none sm:w-36"
-        @keydown="onKeydown"
-        @blur="commit(false)"
-      />
-      <span class="text-muted-foreground font-mono text-xs select-none">$</span>
-    </span>
+  <NodeViewWrapper as="span" class="mx-px inline-block align-baseline">
+    <UiPopover :open="editing" @update:open="onOpenChange">
+      <UiPopoverAnchor as-child>
+        <span
+          role="button"
+          tabindex="0"
+          :aria-label="latex ? `Formula ${latex}. Edit` : 'Empty formula. Edit'"
+          class="math-chip inline-flex cursor-pointer items-baseline rounded-md px-0.5 transition-colors"
+          :class="editing || selected ? 'bg-brand-soft ring-brand/40 ring-2' : 'hover:bg-foreground/6'"
+          @click.stop="openEditor"
+          @keydown.enter.prevent="openEditor"
+        >
+          <span v-if="shown.ok && shown.html" v-html="shown.html" />
+          <span v-else-if="!latex" class="text-muted-foreground px-1 text-sm italic">formula</span>
+          <span v-else class="bg-danger-surface text-destructive rounded px-1 font-mono text-xs">{{ latex }}</span>
+        </span>
+      </UiPopoverAnchor>
+      <UiPopoverContent
+        side="bottom"
+        align="start"
+        :side-offset="8"
+        class="w-80 rounded-xl p-3 shadow-medium"
+        @open-auto-focus.prevent="focusField"
+        @close-auto-focus.prevent
+        @escape-key-down="cancelled = true"
+      >
+        <div class="bg-muted mb-2.5 grid min-h-11 place-items-center overflow-x-auto rounded-lg px-3 py-2 text-center">
+          <span v-if="preview.ok && preview.html" v-html="preview.html" />
+          <span v-else-if="!preview.ok" class="text-destructive text-xs font-medium">Check the LaTeX</span>
+          <span v-else class="text-muted-foreground text-xs">Preview</span>
+        </div>
+        <div ref="field">
+          <UiInput v-model="draft" aria-label="LaTeX inline equation" placeholder="x^2 + 1" class="h-9 font-mono text-[13px]" @keydown="onKeydown" />
+        </div>
+        <p class="text-muted-foreground mt-2 flex items-center gap-1.5 text-xs">
+          <UiKbd>Enter</UiKbd> to save <span aria-hidden="true">·</span> <UiKbd>Esc</UiKbd> to cancel
+        </p>
+      </UiPopoverContent>
+    </UiPopover>
   </NodeViewWrapper>
 </template>

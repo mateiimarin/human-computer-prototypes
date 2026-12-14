@@ -30,7 +30,8 @@ export interface TaskContent {
   statement: string;
   givens: string[];
   code?: { lang: string; source: string };
-  steps: { label: string; scaffold: string; placeholder: string }[];
+  /** `scaffold` is the step hint shown when "Step hints" is on. */
+  steps: { label: string; scaffold: string }[];
   hints: string[];
   /** Text the "fill with sample" buttons put into open-ended inputs. */
   sampleAnswers: { plan: string; recall: string; explanation: string };

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useMediaQuery } from "@vueuse/core";
-import { ArrowRight, ChevronDown, PanelRight } from "@lucide/vue";
+import { ChevronDown } from "@lucide/vue";
 import { latestReview, submitReview } from "~/domain/session";
 
 const contextOpen = ref(true);
@@ -39,6 +39,12 @@ onMounted(() => {
     s.value.focusStep = null;
     nextTick(() => editor.value?.focusStep(i));
   }
+});
+// The header's "Review" button runs this page's review while it is mounted
+const { reviewHandler } = useWorkActions();
+onMounted(() => (reviewHandler.value = review));
+onBeforeUnmount(() => {
+  if (reviewHandler.value === review) reviewHandler.value = null;
 });
 function focusStep(i: number) {
   if (!wide.value) helpOpen.value = false;
@@ -85,16 +91,6 @@ function review() {
         <Reveal :y="12" class="pt-8">
           <AttemptEditor ref="editor" :content="content" :error="error" />
         </Reveal>
-      </div>
-
-      <!-- Bottom action bar: secondary on the left, review CTA on the right -->
-      <div class="bg-card/90 border-border sticky bottom-0 z-20 border-t backdrop-blur-xl">
-        <div class="mx-auto flex w-full max-w-[820px] items-center justify-between gap-3 px-5 py-3 sm:px-8">
-          <UiButton variant="ghost" class="text-muted-foreground hover:text-foreground max-sm:h-10 max-sm:px-3 max-sm:has-[>svg]:px-3 max-sm:gap-1.5" :aria-expanded="helpOpen" @click="helpOpen = !helpOpen">
-            <PanelRight class="size-4" /> {{ helpOpen ? "Hide sidebar" : "Open sidebar" }}
-          </UiButton>
-          <UiButton size="lg" class="max-sm:h-10 max-sm:px-3.5 max-sm:has-[>svg]:px-3.5 max-sm:gap-1.5" @click="review">Review my attempt <ArrowRight /></UiButton>
-        </div>
       </div>
     </div>
 

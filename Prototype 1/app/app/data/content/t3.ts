@@ -10,18 +10,15 @@ export const t3: TaskContent = {
   steps: [
     {
       label: "Assume the opposite",
-      scaffold: "Assume $\\sqrt{2}$ is rational and write it as a fraction in lowest terms.",
-      placeholder: "Assume $\\sqrt{2} = p/q$ and state the conditions on $p$ and $q$…",
+      scaffold: "Suppose $\\sqrt{2}=p/q$ with integers $p, q$ and $q\\neq0$. Say why you may also take $\\gcd(p,q)=1$.",
     },
     {
       label: "Show both are even",
-      scaffold: "Square both sides to deduce that $p$ is even, then substitute $p = 2k$ to deduce that $q$ is even.",
-      placeholder: "Derive $p^2 = 2q^2$, conclude about $p$, and then about $q$…",
+      scaffold: "Square to get $p^2=2q^2$ and use the second given on $p$. Then write $p=2k$ and do the same for $q$.",
     },
     {
       label: "Reach a contradiction",
-      scaffold: "Explain why both $p$ and $q$ being even conflicts with your initial assumption.",
-      placeholder: "State the contradiction and conclude that $\\sqrt{2}$ is irrational…",
+      scaffold: "If $p$ and $q$ are both even, $2$ divides both. Compare that with the condition you set in step 1.",
     },
   ],
   hints: [

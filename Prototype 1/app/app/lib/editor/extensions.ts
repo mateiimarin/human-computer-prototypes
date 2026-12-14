@@ -8,6 +8,7 @@ import { VueNodeViewRenderer } from "@tiptap/vue-3";
 import InlineMathView from "~/components/session/editor/InlineMathView.vue";
 import BlockMathView from "~/components/session/editor/BlockMathView.vue";
 import CodeBlockView from "~/components/session/editor/CodeBlockView.vue";
+import { loadHighlighter, type Highlighter } from "~/components/ui/code-block/highlighter";
 
 /** Renders plain text with inline $...$ LaTeX into safe HTML for non-editable ProseMirror widget decorations. */
 function renderMiniRichHtml(text: string): string {
@@ -141,8 +142,72 @@ export const BlockMath = Node.create({
   },
 });
 
-/** Code block with language dropdown, copy action, and Tab indentation. */
+const codeHighlightKey = new PluginKey<DecorationSet>("codeHighlight");
+// Loaded highlighters by language; null means the language has no grammar (plain text)
+const highlighters = new Map<string, Highlighter | null>();
+const loading = new Set<string>();
+
+/** Colors every code block's tokens with the shadcn code-block highlighter (shiki), as inline decorations. */
+function highlightDecorations(doc: import("@tiptap/pm/model").Node, onLoaded: () => void): DecorationSet {
+  const decorations: Decoration[] = [];
+  doc.descendants((node, pos) => {
+    if (node.type.name !== "codeBlock") return;
+    const lang = String(node.attrs.language || "text").toLowerCase();
+    if (!highlighters.has(lang)) {
+      if (!loading.has(lang) && typeof window !== "undefined") {
+        loading.add(lang);
+        loadHighlighter(lang)
+          .catch(() => null)
+          .then((h) => {
+            highlighters.set(lang, h);
+            loading.delete(lang);
+            onLoaded();
+          });
+      }
+      return false;
+    }
+    const highlighter = highlighters.get(lang);
+    if (!highlighter || !node.textContent) return false;
+    let from = pos + 1;
+    for (const line of highlighter.highlight(node.textContent).lines) {
+      for (const token of line) {
+        const to = from + token.content.length;
+        const style = token.htmlStyle ? Object.entries(token.htmlStyle).map(([k, v]) => `${k}:${v}`).join(";") : "";
+        if (style && token.content.trim()) decorations.push(Decoration.inline(from, to, { style, class: "code-token" }));
+        from = to;
+      }
+      from += 1; // the newline
+    }
+    return false;
+  });
+  return DecorationSet.create(doc, decorations);
+}
+
+/** Code block with a language picker, copy action, Tab indentation and syntax highlighting. */
 export const CodeBlockWithLang = CodeBlock.extend({
+  addProseMirrorPlugins() {
+    let view: import("@tiptap/pm/view").EditorView | null = null;
+    const refresh = () => {
+      if (view && !(view as { isDestroyed?: boolean }).isDestroyed) view.dispatch(view.state.tr.setMeta(codeHighlightKey, true));
+    };
+    return [
+      ...(this.parent?.() ?? []),
+      new Plugin<DecorationSet>({
+        key: codeHighlightKey,
+        state: {
+          init: (_, { doc }) => highlightDecorations(doc, refresh),
+          apply: (tr, old) => (tr.docChanged || tr.getMeta(codeHighlightKey) ? highlightDecorations(tr.doc, refresh) : old),
+        },
+        props: {
+          decorations: (state) => codeHighlightKey.getState(state),
+        },
+        view(v) {
+          view = v;
+          return { destroy: () => (view = null) };
+        },
+      }),
+    ];
+  },
   addKeyboardShortcuts() {
     return {
       ...this.parent?.(),

@@ -19,18 +19,15 @@ export const t5: TaskContent = {
   steps: [
     {
       label: "Initialization",
-      scaffold: "State the invariant about the prefix before iteration j.",
-      placeholder: "State the invariant for the prefix before iteration j…",
+      scaffold: "Before iteration $j$, describe $a[0..j-1]$: is it sorted, and which elements does it hold? Check $j=1$.",
     },
     {
       label: "Maintenance",
-      scaffold: "Explain what the inner loop does to keep the invariant true.",
-      placeholder: "Explain how one iteration of the outer loop keeps it true…",
+      scaffold: "Follow $key=a[j]$. The inner loop shifts the larger elements one place right, then $key$ drops into the gap.",
     },
     {
       label: "Termination",
-      scaffold: "Say what the invariant gives you when j reaches the end.",
-      placeholder: "Say what the invariant gives you when the loop stops…",
+      scaffold: "The outer loop stops at $j=n$. What does your invariant say about $a[0..n-1]$ then?",
     },
   ],
   hints: [

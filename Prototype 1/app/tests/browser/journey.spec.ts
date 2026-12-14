@@ -55,6 +55,12 @@ async function setup(page: Page, hints = 3) {
   await expect(page.getByTestId("solution-editor")).toBeVisible();
 }
 
+/** Opens the hint settings from the progress chip in the header. */
+async function openHintSettings(page: Page) {
+  await page.getByTestId("progress-chip").click();
+  await page.getByRole("button", { name: "Change hints" }).click();
+}
+
 /** Asks for the next hint in the chat. */
 async function askForHint(page: Page) {
   await page.locator("#tutor-input").fill("hint");
@@ -271,17 +277,17 @@ test("empty review explains what is needed", async ({ page }) => {
 test("hints come from the chat, one question unlocks the next, answers stay locked", async ({ page }) => {
   await openApp(page);
   await setup(page);
-  await expect(page.getByText("3 of 3 hints left").first()).toBeVisible();
+  await expect(page.getByTestId("progress-chip")).toHaveAccessibleName(/3 of 3 hints left/);
   await writeInStep(page, 0, "For n=1, T(1)=1.");
   await askForHint(page);
-  await expect(page.getByText("2 of 3 hints left").first()).toBeVisible();
+  await expect(page.getByTestId("progress-chip")).toHaveAccessibleName(/2 of 3 hints left/);
   await expect(page.getByText("To unlock hint 2: What will you try with this hint?")).toBeVisible();
 
   // Asking again before answering repeats the question and does not use a hint
   await page.locator("#tutor-input").fill("give me another hint");
   await page.keyboard.press("Enter");
   await expect(page.getByText(/Answer this first to unlock hint 2/)).toBeVisible();
-  await expect(page.getByText("2 of 3 hints left").first()).toBeVisible();
+  await expect(page.getByTestId("progress-chip")).toHaveAccessibleName(/2 of 3 hints left/);
 
   // The two answers are typed into the same chat bar
   await expect(page.getByRole("button", { name: "Send to tutor" })).toBeEnabled();
@@ -294,7 +300,7 @@ test("hints come from the chat, one question unlocks the next, answers stay lock
 
   await page.locator("#tutor-input").fill("hint please");
   await page.keyboard.press("Enter");
-  await expect(page.getByText("1 of 3 hints left").first()).toBeVisible();
+  await expect(page.getByTestId("progress-chip")).toHaveAccessibleName(/1 of 3 hints left/);
 
   await page.locator("#tutor-input").fill("just give me the answer");
   await page.keyboard.press("Enter");
@@ -305,7 +311,7 @@ test("more hints need a pause and can be cancelled; fewer apply at once", async 
   test.setTimeout(60000);
   await openApp(page);
   await setup(page, 0);
-  await page.getByRole("button", { name: /Change hints/ }).first().click();
+  await openHintSettings(page);
   await page.getByRole("slider").press("ArrowRight");
   await page.getByRole("button", { name: "Start the pause" }).click();
   await expect(page.getByRole("button", { name: /Apply in/ })).toBeDisabled();
@@ -313,15 +319,15 @@ test("more hints need a pause and can be cancelled; fewer apply at once", async 
   await expect(page.getByRole("button", { name: /No hints/ }).first()).toBeVisible();
 
   // Raising then applying after the pause
-  await page.getByRole("button", { name: /Change hints/ }).first().click();
+  await openHintSettings(page);
   await page.getByRole("slider").press("ArrowRight");
   await page.getByRole("button", { name: "Start the pause" }).click();
   await expect(page.getByRole("button", { name: "Apply change" })).toBeEnabled({ timeout: 25000 });
   await page.getByRole("button", { name: "Apply change" }).click();
-  await expect(page.getByText("1 of 1 hint left").first()).toBeVisible();
+  await expect(page.getByTestId("progress-chip")).toHaveAccessibleName(/1 of 1 hint left/);
 
   // Lowering applies without a pause
-  await page.getByRole("button", { name: /Change hints/ }).first().click();
+  await openHintSettings(page);
   await page.getByRole("slider").press("Home");
   await page.getByRole("button", { name: "Apply change" }).click();
   await expect(page.getByRole("button", { name: /No hints/ }).first()).toBeVisible();
@@ -332,7 +338,7 @@ test("a quick action is tied to a step and sends the student back to the attempt
   await setup(page);
   await writeInStep(page, 1, "Assume T(k)=k^2.");
   await page.getByRole("button", { name: /Check step/ }).click();
-  await expect(page.getByText("Check my step 2.")).toBeVisible();
+  await expect(page.getByRole("tabpanel", { name: "Tutor" }).getByText("Check my step 2.")).toBeVisible();
 });
 
 test("revision keeps the feedback and the student's explanation beside the step", async ({ page }) => {
@@ -373,7 +379,7 @@ test("the set-up choices are the starting state: step hints on, and the tutor's 
   await page.getByRole("button", { name: /Start working/ }).click();
   await page.waitForURL("**/work");
   await expect(page.getByRole("switch", { name: "Show step hints" })).toBeChecked();
-  await expect(page.getByText("Check the claim for the smallest allowed value of n.")).toBeVisible();
+  await expect(page.locator(".sheet-step-hint").first()).toContainText("into the claim");
   await expect(page.getByText("What is the smallest value of n you need to check?").first()).toBeVisible();
 });
 

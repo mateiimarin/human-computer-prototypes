@@ -8,18 +8,15 @@ export const t1: TaskContent = {
   steps: [
     {
       label: "Base case",
-      scaffold: "Check the claim for the smallest allowed value of n.",
-      placeholder: "Start with the smallest value of n the claim covers…",
+      scaffold: "Put $n=1$ into the claim. The recurrence starts at $n\\geq2$, so take $T(1)$ from the givens.",
     },
     {
       label: "Induction hypothesis",
-      scaffold: "State the case you are allowed to assume.",
-      placeholder: "Say exactly what you assume, and for which value…",
+      scaffold: "Name one fixed integer $k\\geq1$ and write down exactly what you assume about $T(k)$.",
     },
     {
       label: "Induction step",
-      scaffold: "Use the recurrence to connect that case to the next one.",
-      placeholder: "Connect the next case to the one you assumed…",
+      scaffold: "Rewrite $T(k+1)$ with the recurrence, then replace $T(k)$ using your assumption. Simplify toward $(k+1)^2$.",
     },
   ],
   hints: [
