@@ -64,6 +64,7 @@ export function createSession(taskId: string, defaults?: Defaults): Session {
     start: defaults?.start ?? "blank",
     starterGuidance: defaults?.starterGuidance ?? true,
     blocks: ["", "", ""],
+    doc: null,
     revealedHints: [],
     gate: "hint",
     gateResponses: [],
@@ -238,6 +239,7 @@ export function nextOutcome(s: Session): Scenario {
 
 export function loadSample(s: Session, content: TaskContent) {
   s.blocks = [...content.samples[nextOutcome(s)]] as Blocks;
+  s.doc = null;
 }
 
 export type SubmitResult = "ok" | "empty" | "unchanged";

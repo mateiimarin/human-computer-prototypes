@@ -100,6 +100,8 @@ export interface Session {
   start: StartApproach;
   starterGuidance: boolean;
   blocks: Blocks;
+  /** Rich Notion-style solution sheet JSON; blocks are always kept in sync as the canonical plain/Markdown steps. */
+  doc?: Record<string, unknown> | null;
   revealedHints: number[];
   gate: "hint" | "reasoning" | "recall";
   gateResponses: string[];
