@@ -3,7 +3,7 @@ import type { TaskContent } from "../../app/data/types";
 import { solutions } from "./solutions";
 
 /** One model for every call; change it here. */
-export const MODEL = "claude-sonnet-5-5";
+export const MODEL = "claude-haiku-5-5";
 
 /**
  * How long one AI call may take in all, retries included. It stays under the 60 s the Vercel functions get
