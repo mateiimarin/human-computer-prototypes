@@ -45,7 +45,7 @@ async function finish() {
   <div v-if="s && content" class="mx-auto w-full max-w-[820px] px-5 pt-6 pb-24 sm:px-6 sm:pt-10">
     <header class="mb-12 space-y-2">
       <Reveal as="h1" :delay="0.05" class="font-display text-[2.3rem] leading-[1.02] font-bold text-balance sm:text-5xl">Who thought it?</Reveal>
-      <Reveal as="p" :delay="0.1" class="text-muted-foreground text-lg">Every step, hint and tutor question, and where it came from.</Reveal>
+      <Reveal as="p" :delay="0.1" class="text-muted-foreground text-lg">Where each step, hint and tutor question came from.</Reveal>
     </header>
 
     <ReflectionView
@@ -60,7 +60,7 @@ async function finish() {
     />
 
     <!-- Concepts: reuses each step's own label, so nothing is invented beyond what the exercise already names -->
-    <section aria-labelledby="concepts" class="mt-12 border-t pt-8">
+    <section aria-labelledby="concepts" class="mt-12 border-t pt-10">
       <h2 id="concepts" class="font-display mb-1 text-2xl font-bold">Concepts</h2>
       <p class="text-muted-foreground mb-5 max-w-xl text-[15px] leading-relaxed">Which steps you showed without help.</p>
       <ul class="space-y-2.5">
@@ -70,12 +70,12 @@ async function finish() {
           <span class="text-muted-foreground">{{ conceptStyle[c.status].text }}</span>
         </li>
       </ul>
-      <UiButton v-if="!s.explainedBack" variant="outline" class="mt-6" @click="navigateTo(`/task/${id}/explain`)"><MessageSquareQuote /> Explain it back (optional)</UiButton>
+      <UiButton v-if="!s.explainedBack" variant="outline" class="mt-7" @click="navigateTo(`/task/${id}/explain`)"><MessageSquareQuote /> Explain it back <span class="text-muted-foreground font-medium">· optional</span></UiButton>
       <p v-else class="text-forest mt-6 flex items-center gap-2 text-sm font-semibold"><MessageSquareQuote class="size-4" /> You explained this exercise back on {{ new Date(s.explainBackSubmittedAt!).toLocaleDateString() }}.</p>
     </section>
 
-    <footer class="mt-14 flex flex-wrap items-center justify-between gap-3 border-t pt-8">
-      <UiButton variant="ghost" size="lg" @click="reopen"><RotateCcw /> Reopen exercise</UiButton>
+    <footer class="mt-12 flex flex-wrap items-center justify-between gap-3 border-t pt-8">
+      <UiButton variant="ghost" size="lg" class="text-muted-foreground hover:text-foreground" @click="reopen"><RotateCcw /> Reopen exercise</UiButton>
       <UiButton v-if="app.status(id) === 'finished'" size="xl" @click="navigateTo('/')">Back to exercises <ArrowRight /></UiButton>
       <UiButton v-else size="xl" @click="finish">Finish <ArrowRight /></UiButton>
     </footer>

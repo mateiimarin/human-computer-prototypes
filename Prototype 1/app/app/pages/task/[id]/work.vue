@@ -66,32 +66,31 @@ function review() {
     <div class="flex min-h-[calc(100dvh-64px)] min-w-0 flex-col">
       <div class="mx-auto w-full max-w-[820px] flex-1 px-5 pt-6 pb-12 sm:px-8">
         <!-- Calm, collapsible exercise prompt that scrolls naturally out of the way while writing -->
-        <UiCollapsible v-model:open="contextOpen" as="section" aria-label="Exercise" class="bg-card/80 border-border/80 rounded-2xl border shadow-xs">
+        <UiCollapsible v-model:open="contextOpen" as="section" aria-label="Exercise" class="bg-card border-border rounded-2xl border">
           <UiCollapsibleTrigger class="group flex w-full items-center justify-between gap-3 px-5 py-3.5 text-left sm:px-6">
-            <span class="flex min-w-0 items-center gap-2.5">
-              <span class="text-muted-foreground shrink-0 text-[11px] font-bold tracking-wider uppercase">Exercise</span>
-              <span class="text-muted-foreground/50 shrink-0 text-xs" aria-hidden="true">·</span>
-              <span class="text-foreground/85 truncate text-sm font-semibold">{{ task.topic }}</span>
+            <span class="flex min-w-0 items-baseline gap-2">
+              <span class="shrink-0 text-sm font-semibold">Exercise</span>
+              <span class="text-muted-foreground truncate text-sm">{{ task.topic }}</span>
             </span>
             <span class="text-muted-foreground inline-flex shrink-0 items-center gap-1 text-xs font-medium">
               <span class="hidden sm:inline">{{ contextOpen ? "Hide" : "Show" }}</span>
               <ChevronDown class="size-4 transition-transform group-data-[state=open]:rotate-180" />
             </span>
           </UiCollapsibleTrigger>
-          <UiCollapsibleContent class="border-border/60 border-t px-5 py-4 sm:px-6 sm:py-5">
+          <UiCollapsibleContent class="px-5 pb-5 sm:px-6">
             <TaskContext :content="content" hide-label />
           </UiCollapsibleContent>
         </UiCollapsible>
 
-        <Reveal :y="16" class="pt-7">
+        <Reveal :y="12" class="pt-8">
           <AttemptEditor ref="editor" :content="content" :error="error" />
         </Reveal>
       </div>
 
       <!-- Bottom action bar: secondary on the left, review CTA on the right -->
-      <div class="bg-background/92 border-border/75 sticky bottom-0 z-20 border-t backdrop-blur-xl">
-        <div class="mx-auto flex w-full max-w-[820px] items-center justify-between gap-3 px-5 py-2.5 sm:px-8">
-          <UiButton variant="outline" size="lg" class="max-sm:h-10 max-sm:px-3.5 max-sm:has-[>svg]:px-3.5 max-sm:gap-1.5" :aria-expanded="helpOpen" @click="helpOpen = !helpOpen">
+      <div class="bg-background/90 border-border sticky bottom-0 z-20 border-t backdrop-blur-xl">
+        <div class="mx-auto flex w-full max-w-[820px] items-center justify-between gap-3 px-5 py-3 sm:px-8">
+          <UiButton variant="ghost" class="text-muted-foreground hover:text-foreground max-sm:h-10 max-sm:px-3 max-sm:has-[>svg]:px-3 max-sm:gap-1.5" :aria-expanded="helpOpen" @click="helpOpen = !helpOpen">
             <PanelRight class="size-4" /> {{ helpOpen ? "Hide sidebar" : "Open sidebar" }}
           </UiButton>
           <UiButton size="lg" class="max-sm:h-10 max-sm:px-3.5 max-sm:has-[>svg]:px-3.5 max-sm:gap-1.5" @click="review">Review my attempt <ArrowRight /></UiButton>
@@ -108,7 +107,7 @@ function review() {
         :animate="{ opacity: 1, x: 0 }"
         :exit="{ opacity: 0, x: 32 }"
         :transition="{ type: 'spring', stiffness: 340, damping: 34 }"
-        class="bg-card border-border/75 text-foreground sticky top-[64px] h-[calc(100dvh-64px)] overflow-hidden border-l"
+        class="bg-card border-border text-foreground sticky top-[64px] h-[calc(100dvh-64px)] overflow-hidden border-l"
         as="aside"
         aria-label="Workspace sidebar"
       >

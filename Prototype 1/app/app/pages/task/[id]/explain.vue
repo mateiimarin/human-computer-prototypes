@@ -62,7 +62,7 @@ async function submit() {
     <div v-else class="mt-9 space-y-7">
       <section class="space-y-3">
         <h2 class="font-display text-xl font-bold">Your explanation</h2>
-        <p class="bg-card rounded-2xl p-5 text-[16px] leading-relaxed">{{ s.explainBackDraft }}</p>
+        <p class="bg-card border-border rounded-2xl border p-5 text-[16px] leading-relaxed">{{ s.explainBackDraft }}</p>
       </section>
 
       <section v-if="feedback?.covered.length" class="space-y-2.5">
@@ -72,7 +72,7 @@ async function submit() {
         </ul>
       </section>
 
-      <section v-if="feedback?.gap" class="bg-warning text-warning-foreground space-y-2 rounded-2xl p-6">
+      <section v-if="feedback?.gap" class="bg-warning text-warning-foreground space-y-2 rounded-2xl p-5 sm:p-6">
         <p class="flex items-center gap-2 font-display text-lg font-bold"><Flag class="size-4" /> <span>Still not covered: <RichText :text="feedback.gap.title" /></span></p>
         <p class="text-[15px] leading-relaxed"><RichText :text="feedback.gap.detail" /></p>
       </section>

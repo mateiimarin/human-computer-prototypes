@@ -18,7 +18,7 @@ const attempt = computed(() => (review.value?.version ?? 0) + (stale.value || !r
 /** One line under the title: what to do, or where the last review left things. */
 const status = computed(() => {
   const v = review.value?.version;
-  if (!v) return { gap: false, text: "Write your solution below. Use $…$ for math or type / to add blocks." };
+  if (!v) return { gap: false, text: "Write each step in your own words. Put math between $ signs." };
   if (open.value)
     return {
       gap: true,
@@ -37,10 +37,10 @@ defineExpose({ focusStep });
 
 <template>
   <section aria-labelledby="attempt-title" class="space-y-4">
-    <header class="flex flex-wrap items-end justify-between gap-3">
+    <header class="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
       <div class="space-y-1">
-        <p v-if="attempt > 1" class="text-muted-foreground text-xs font-semibold tracking-wide uppercase">Attempt {{ attempt }}</p>
-        <h1 id="attempt-title" class="font-display text-2xl leading-tight font-bold sm:text-[1.85rem]">Your attempt</h1>
+        <p v-if="attempt > 1" class="text-muted-foreground text-sm font-semibold">Attempt {{ attempt }}</p>
+        <h1 id="attempt-title" class="font-display text-[1.75rem] leading-tight font-bold sm:text-[2rem]">Your attempt</h1>
         <p
           class="flex items-start gap-2 text-sm leading-snug"
           :class="status.gap ? 'text-warning-foreground font-medium' : 'text-muted-foreground'"
@@ -55,7 +55,7 @@ defineExpose({ focusStep });
       </div>
 
       <!-- Independent of the set-up choice, so step hints can be toggled cleanly at any time -->
-      <label class="text-muted-foreground flex items-center gap-2 pb-0.5 text-xs font-semibold">
+      <label class="text-muted-foreground hover:text-foreground flex items-center gap-2 pb-0.5 text-sm font-medium transition-colors">
         <UiSwitch v-model="s.scaffoldVisible" aria-label="Show step hints" />
         Step hints
       </label>

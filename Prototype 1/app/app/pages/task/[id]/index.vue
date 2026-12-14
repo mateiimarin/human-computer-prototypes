@@ -26,9 +26,9 @@ function reopen() {
       <Reveal as="h1" :delay="0.05" class="font-display text-4xl leading-[1.05] font-bold text-balance sm:text-5xl">{{ task.title }}</Reveal>
     </header>
 
-    <Reveal :delay="0.1" as="section" aria-label="The exercise" class="bg-card space-y-5 rounded-[2rem] p-7 shadow-md sm:p-9">
-      <p class="text-xl leading-9"><RichText :text="content.statement" /></p>
-      <div v-if="content.givens.length" class="bg-foreground/[0.04] space-y-2 rounded-2xl px-5 py-4 text-lg">
+    <Reveal :delay="0.1" as="section" aria-label="The exercise" class="bg-card border-border space-y-5 rounded-3xl border p-6 shadow-small sm:p-8">
+      <p class="text-lg leading-relaxed sm:text-xl"><RichText :text="content.statement" /></p>
+      <div v-if="content.givens.length" class="bg-muted space-y-2 rounded-2xl px-5 py-4 text-lg">
         <p v-for="g in content.givens" :key="g"><RichText :text="g" /></p>
       </div>
       <CodeSnippet v-if="content.code" :code="content.code.source" :lang="content.code.lang" :title="`${content.code.lang} · read-only`" />

@@ -331,7 +331,7 @@ test("a quick action is tied to a step and sends the student back to the attempt
   await openApp(page);
   await setup(page);
   await writeInStep(page, 1, "Assume T(k)=k^2.");
-  await page.getByRole("button", { name: /Check my step/ }).click();
+  await page.getByRole("button", { name: /Check step/ }).click();
   await expect(page.getByText("Check my step 2.")).toBeVisible();
 });
 

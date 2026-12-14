@@ -7,7 +7,7 @@
 
   /* Core palette */
   --ink: #26231f;
-  --paper: #fbf6ea;
+  --paper: #faf6ee;
   --sun: #ffc93c;
   --sun-deep: #ffb400;
   --tangerine: #ff8a3d;
@@ -33,14 +33,14 @@
   --primary-foreground: var(--ink);
   --primary-hover: #ffbd14;
   --primary-active: #f2a900;
-  --secondary: #f2ecdd;
+  --secondary: #f3eee3;
   --secondary-foreground: var(--foreground);
   --secondary-hover: #ebe3cf;
-  --muted: #f4eee0;
+  --muted: #f5f0e6;
   --muted-foreground: #6a6458;
-  --accent: #eee6d3;
+  --accent: #f0e9db;
   --accent-foreground: var(--foreground);
-  --border: #e7dfcc;
+  --border: #ebe4d5;
   --input: #8d877a;
   --ring: #6c4bd8;
   --guidance: #eee8ff;
@@ -103,10 +103,10 @@
   --corner-major: 1.75rem;
 
   /* Depth */
-  --shadow-small: 0 1px 2px rgb(38 35 31 / 5%), 0 2px 6px rgb(38 35 31 / 4%);
-  --shadow-medium: 0 2px 4px rgb(38 35 31 / 4%), 0 12px 28px -8px rgb(38 35 31 / 14%);
+  --shadow-small: 0 1px 2px rgb(38 35 31 / 4%), 0 1px 4px rgb(38 35 31 / 3%);
+  --shadow-medium: 0 1px 3px rgb(38 35 31 / 4%), 0 10px 24px -10px rgb(38 35 31 / 12%);
   --shadow-large: 0 4px 8px rgb(38 35 31 / 5%), 0 28px 64px -12px rgb(38 35 31 / 26%);
-  --shadow-glow: 0 10px 24px -8px rgb(255 170 0 / 70%);
+  --shadow-glow: 0 1px 2px rgb(122 75 0 / 12%), 0 4px 12px -4px rgb(255 170 0 / 35%);
 
   /* Motion */
   --duration-fast: 140ms;

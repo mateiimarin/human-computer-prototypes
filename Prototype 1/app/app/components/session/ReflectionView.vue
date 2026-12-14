@@ -37,7 +37,7 @@ const choiceLabel = (v: string | undefined) => relabelChoices.find((c) => c.valu
     <section aria-labelledby="summary" class="space-y-6">
       <div class="grid gap-4 sm:gap-8" :style="{ gridTemplateColumns: `repeat(${stats.length}, minmax(0, 1fr))` }">
         <Reveal v-for="(s, i) in stats" :key="s.key" :index="i" :delay="0.1" class="space-y-1.5">
-          <span class="font-display block text-6xl leading-none font-bold sm:text-7xl"><CountUp :to="s.value" :delay="200 + i * 120" /></span>
+          <span class="font-display block text-5xl leading-none font-bold sm:text-6xl"><CountUp :to="s.value" :delay="200 + i * 120" /></span>
           <span class="flex items-start gap-2 text-sm leading-tight font-semibold"><span :class="['mt-1 size-2.5 shrink-0 rounded-full', s.dot]" /> {{ s.label }}</span>
           <span class="text-muted-foreground block pl-[18px] text-sm leading-snug">{{ s.hint }}</span>
         </Reveal>
@@ -48,18 +48,18 @@ const choiceLabel = (v: string | undefined) => relabelChoices.find((c) => c.valu
     </section>
 
     <!-- Gaps -->
-    <section v-if="gaps.length" aria-labelledby="gaps" class="bg-warning text-warning-foreground rounded-[2rem] p-7 sm:p-9">
-      <h2 id="gaps" class="font-display text-2xl font-bold">Still open</h2>
+    <section v-if="gaps.length" aria-labelledby="gaps" class="bg-warning text-warning-foreground rounded-3xl p-6 sm:p-8">
+      <h2 id="gaps" class="font-display text-xl font-bold">Still open</h2>
       <p class="mt-1 text-[15px] opacity-85">You finished without fixing:</p>
-      <ul class="mt-5 space-y-3">
-        <li v-for="g in gaps" :key="g" class="flex items-start gap-3 text-[17px] leading-snug font-semibold"><Flag class="mt-1 size-4 shrink-0" /> <RichText :text="g" /></li>
+      <ul class="mt-4 space-y-3">
+        <li v-for="g in gaps" :key="g" class="flex items-start gap-2.5 text-base leading-snug font-semibold"><Flag class="mt-0.5 size-4 shrink-0" /> <RichText :text="g" /></li>
       </ul>
-      <UiButton variant="dark" class="mt-6" @click="emit('reopen')"><RotateCcw /> Reopen exercise</UiButton>
+      <UiButton variant="dark" class="mt-5" @click="emit('reopen')"><RotateCcw /> Reopen exercise</UiButton>
     </section>
 
     <!-- Evidence -->
     <section aria-labelledby="evidence">
-      <h2 id="evidence" class="font-display mb-5 text-2xl font-bold">History</h2>
+      <h2 id="evidence" class="font-display mb-6 text-2xl font-bold">History</h2>
 
       <ol class="relative">
         <li v-for="(c, i) in contributions" :key="c.id" class="group relative grid grid-cols-[28px_minmax(0,1fr)] gap-x-4">
@@ -67,16 +67,16 @@ const choiceLabel = (v: string | undefined) => relabelChoices.find((c) => c.valu
             <span :class="['size-3.5 rounded-full ring-4 ring-background', dotClass(origin(c))]" />
             <span v-if="i < contributions.length - 1" class="bg-foreground/12 mt-1 w-0.5 flex-1" aria-hidden="true" />
           </div>
-          <Reveal :index="i" :delay="0.05" :y="10" class="pb-6">
+          <Reveal :index="i" :delay="0.05" :y="8" class="pb-7">
             <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
               <Tag :kind="origin(c)">{{ originLabels[origin(c)] }}</Tag>
               <h3 class="font-display text-lg font-bold">{{ c.title }}</h3>
             </div>
-            <div class="mt-2.5 max-w-2xl text-[16px] leading-7"><RichText :text="c.evidence" /></div>
+            <div class="mt-2 max-w-2xl text-[16px] leading-7"><RichText :text="c.evidence" /></div>
 
-            <div class="mt-2 flex flex-wrap items-center gap-1">
-              <UiButton v-if="c.step !== null" size="sm" variant="ghost" class="-ml-3" @click="emit('show', c.step!)">Show in attempt <ArrowRight /></UiButton>
-              <UiButton v-else-if="c.target === 'tutor'" size="sm" variant="ghost" class="-ml-3" @click="emit('showTutor')">Show in tutor <ArrowRight /></UiButton>
+            <div class="mt-1.5 flex flex-wrap items-center gap-1">
+              <UiButton v-if="c.step !== null" size="sm" variant="ghost" class="text-muted-foreground hover:text-foreground -ml-3.5" @click="emit('show', c.step!)">Show in attempt <ArrowRight /></UiButton>
+              <UiButton v-else-if="c.target === 'tutor'" size="sm" variant="ghost" class="text-muted-foreground hover:text-foreground -ml-3.5" @click="emit('showTutor')">Show in tutor <ArrowRight /></UiButton>
 
               <!-- Correct a label that doesn't match what happened -->
               <template v-if="c.origin !== 'setting'">

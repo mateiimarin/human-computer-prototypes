@@ -409,16 +409,16 @@ function setStepText(i: number, text: string) {
 defineExpose({ focusStep, setStepText });
 
 const toolBtn =
-  "inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/7 hover:text-foreground disabled:opacity-35";
-const toolBtnActive = "bg-foreground/10 text-foreground";
+  "inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/6 hover:text-foreground disabled:opacity-35";
+const toolBtnActive = "bg-foreground/8 text-foreground";
 </script>
 
 <template>
-  <div ref="wrapperRef" class="bg-card border-border/80 relative rounded-2xl border shadow-small">
+  <div ref="wrapperRef" class="bg-card border-border relative rounded-2xl border shadow-small">
     <!-- Subtle, calm formatting toolbar -->
     <div
       v-if="editor"
-      class="border-border/65 bg-background/45 flex flex-wrap items-center gap-0.5 rounded-t-2xl border-b px-3 py-2"
+      class="border-border/70 flex flex-wrap items-center gap-0.5 rounded-t-2xl border-b px-3 py-2"
       role="toolbar"
       aria-label="Solution formatting"
     >
@@ -560,13 +560,13 @@ const toolBtnActive = "bg-foreground/10 text-foreground";
         <Redo2 class="size-3.5" />
       </button>
 
-      <span class="text-muted-foreground/75 ml-auto hidden pr-1 text-[11.5px] font-medium md:inline">
-        Type <kbd class="bg-foreground/6 rounded px-1 py-0.5 font-mono text-[10.5px]">/</kbd> for blocks
+      <span class="text-muted-foreground ml-auto hidden pr-1 text-xs md:inline">
+        Type <kbd class="bg-foreground/6 rounded px-1 py-0.5 font-mono text-[11px]">/</kbd> for blocks
       </span>
     </div>
 
     <!-- Continuous Notion-like paper canvas -->
-    <div class="min-h-[440px] cursor-text px-6 py-6 sm:px-9 sm:py-7" @click="editor?.commands.focus()">
+    <div class="min-h-[440px] cursor-text px-6 py-6 sm:px-9 sm:py-8" @click="editor?.commands.focus()">
       <EditorContent :editor="editor" @click.stop />
     </div>
 
@@ -579,7 +579,7 @@ const toolBtnActive = "bg-foreground/10 text-foreground";
       aria-label="Insert block"
       @mousedown.prevent
     >
-      <p class="text-muted-foreground px-2.5 pt-1 pb-1.5 text-[10.5px] font-bold tracking-wider uppercase">Insert block</p>
+      <p class="text-muted-foreground px-2.5 pt-1 pb-1.5 text-xs font-semibold">Insert block</p>
       <button
         v-for="(item, idx) in filteredSlashItems"
         :key="item.id"
@@ -662,11 +662,10 @@ const toolBtnActive = "bg-foreground/10 text-foreground";
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  margin-top: 2rem;
-  margin-bottom: 0.4rem;
-  padding-top: 1.25rem;
-  border-top: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
-  border-radius: 0.5rem;
+  margin-top: 2.25rem;
+  margin-bottom: 0.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--border);
   transition: background-color 450ms ease;
 }
 
@@ -680,14 +679,14 @@ const toolBtnActive = "bg-foreground/10 text-foreground";
   content: attr(data-step-number);
   display: inline-grid;
   place-items: center;
-  width: 1.45rem;
-  height: 1.45rem;
+  width: 1.5rem;
+  height: 1.5rem;
   flex-shrink: 0;
   border-radius: 9999px;
   font-family: var(--font-body);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
-  background: color-mix(in srgb, var(--foreground) 8%, transparent);
+  background: color-mix(in srgb, var(--foreground) 7%, transparent);
   color: var(--muted-foreground);
   transition:
     background-color 300ms ease,
@@ -706,6 +705,7 @@ const toolBtnActive = "bg-foreground/10 text-foreground";
 
 :deep(.solution-prose h2.sheet-step-heading.is-step-flash) {
   background: color-mix(in srgb, var(--guidance) 75%, transparent);
+  border-radius: 0.5rem;
   padding-inline: 0.5rem;
   margin-inline: -0.5rem;
 }

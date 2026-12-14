@@ -233,7 +233,7 @@ function begin() {
 
           <!-- 1. Hints -->
           <div v-if="current.key === 'hints'" class="mt-9">
-            <Reveal :delay="0.1" class="bg-card rounded-[1.75rem] p-6 shadow-md sm:p-8">
+            <Reveal :delay="0.1" class="bg-card border-border rounded-3xl border p-6 shadow-small sm:p-8">
               <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
                 <div class="flex items-baseline gap-3">
                   <span class="relative inline-grid h-[4.5rem] min-w-[2.8ch] overflow-hidden">
@@ -258,7 +258,7 @@ function begin() {
 
               <UiSlider v-model="hintsModel" :min="0" :max="MAX_HINTS" :step="1" label="Number of hints" marks class="mt-8 py-2" />
 
-              <div class="bg-background mt-6 rounded-2xl px-5 py-4">
+              <div class="bg-muted mt-6 rounded-2xl px-5 py-4">
                 <Transition name="fade" mode="out-in">
                   <p :key="tier.name" class="text-[15px] leading-snug">
                     <span class="font-display font-bold">{{ tier.name }}.</span> <span class="text-muted-foreground">{{ tier.text }}</span>
@@ -277,7 +277,7 @@ function begin() {
                   <span class="choice-preview" aria-hidden="true">
                     <template v-if="o.value === 'offer'">
                       <span class="bg-guidance text-guidance-foreground absolute top-5 left-5 max-w-[80%] rounded-2xl rounded-tl-md px-3.5 py-2.5 text-[13px] leading-snug font-medium shadow-sm">
-                        <span class="block text-[11px] font-bold tracking-wide uppercase opacity-70">Tutor</span>
+                        <span class="block text-[11px] font-semibold opacity-70">Tutor</span>
                         What's the first thing you notice?
                       </span>
                     </template>
@@ -290,7 +290,7 @@ function begin() {
                     </template>
                     <template v-else-if="o.value === 'blank'">
                       <span class="bg-card absolute inset-x-5 top-5 bottom-0 rounded-t-xl px-4 pt-3 shadow-sm">
-                        <span class="text-muted-foreground block text-[11px] font-bold tracking-wide uppercase">Step 1</span>
+                        <span class="text-muted-foreground block text-[11px] font-semibold">Step 1</span>
                         <span class="caret mt-2 block h-4 w-0.5 rounded-full bg-foreground/70" />
                       </span>
                     </template>
@@ -318,7 +318,7 @@ function begin() {
             </UiRadioGroup>
 
             <Transition name="fade">
-              <UiAlert v-if="current.key === 'start' && conflict" class="bg-guidance text-guidance-foreground mt-5 rounded-3xl border-0 p-5">
+              <UiAlert v-if="current.key === 'start' && conflict" class="bg-guidance text-guidance-foreground mt-5 rounded-2xl border-0 p-5">
                 <Info />
                 <UiAlertTitle class="font-display text-lg font-bold">Guided steps need hints</UiAlertTitle>
                 <UiAlertDescription class="text-guidance-foreground/90">
@@ -373,36 +373,30 @@ function begin() {
 .q-next-enter-active,
 .q-prev-enter-active {
   transition:
-    opacity 380ms var(--ease-enter),
-    transform 520ms var(--ease-enter),
-    filter 380ms var(--ease-enter);
+    opacity 320ms var(--ease-enter),
+    transform 420ms var(--ease-enter);
 }
 .q-next-leave-active,
 .q-prev-leave-active {
   transition:
-    opacity 170ms var(--ease-exit),
-    transform 200ms var(--ease-exit),
-    filter 170ms var(--ease-exit);
+    opacity 160ms var(--ease-exit),
+    transform 180ms var(--ease-exit);
 }
 .q-next-enter-from {
   opacity: 0;
-  transform: translateX(56px);
-  filter: blur(6px);
+  transform: translateX(24px);
 }
 .q-next-leave-to {
   opacity: 0;
-  transform: translateX(-36px);
-  filter: blur(4px);
+  transform: translateX(-16px);
 }
 .q-prev-enter-from {
   opacity: 0;
-  transform: translateX(-56px);
-  filter: blur(6px);
+  transform: translateX(-24px);
 }
 .q-prev-leave-to {
   opacity: 0;
-  transform: translateX(36px);
-  filter: blur(4px);
+  transform: translateX(16px);
 }
 
 /* The hint count rolls up or down */
@@ -440,18 +434,16 @@ function begin() {
   flex-direction: column;
   overflow: hidden;
   border-radius: var(--corner-major);
-  border: 2px solid color-mix(in srgb, var(--foreground) 8%, transparent);
+  border: 2px solid var(--border);
   background: var(--card);
   box-shadow: var(--shadow-small);
   transition:
     border-color var(--duration-normal) ease,
-    box-shadow var(--duration-normal) ease,
-    transform var(--duration-normal) var(--ease-enter);
+    box-shadow var(--duration-normal) ease;
 }
 .choice-card:hover {
   border-color: color-mix(in srgb, var(--foreground) 22%, transparent);
   box-shadow: var(--shadow-medium);
-  transform: translateY(-2px);
 }
 .choice-card:has([data-state="checked"]) {
   border-color: var(--foreground);
@@ -517,6 +509,7 @@ function begin() {
   display: flex;
   align-items: flex-start;
   gap: 1rem;
+  border: 1px solid var(--border);
   border-radius: var(--corner-card);
   background: var(--card);
   padding: 1.25rem;
