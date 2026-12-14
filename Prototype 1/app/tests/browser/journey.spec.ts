@@ -244,8 +244,7 @@ test("start over removes the session after a confirmation", async ({ page }) => 
   await openApp(page);
   await setup(page);
   await writeInStep(page, 0, "For n = 1 the claim holds.");
-  await page.getByRole("button", { name: "Session menu" }).click();
-  await page.getByRole("menuitem", { name: "Start over" }).click();
+  await page.getByRole("banner").getByRole("button", { name: "Start over" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Start over" }).click();
   await page.waitForURL("**/task/t1");
   await page.getByRole("link", { name: "Exercises", exact: true }).click();

@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { Flag } from "@lucide/vue";
+import { ArrowUp, Flag } from "@lucide/vue";
 import type { TaskContent } from "~/data/types";
 import { currentGap, hasOpenGap, isStale, latestReview } from "~/domain/session";
 
-const props = defineProps<{ content: TaskContent; error?: string }>();
+const props = defineProps<{ content: TaskContent; error?: string; fill?: boolean }>();
+defineEmits<{ toExercise: [] }>();
 const s = useSession();
 const id = useTaskId();
 const sheet = ref<{ focusStep: (i: number) => void; setStepText: (i: number, text: string) => void }>();
@@ -36,11 +37,12 @@ defineExpose({ focusStep });
 </script>
 
 <template>
-  <section aria-labelledby="attempt-title" class="space-y-4">
+  <section aria-labelledby="attempt-title" class="space-y-4" :class="fill ? 'flex min-h-0 flex-1 flex-col' : ''">
     <header class="flex items-center justify-between gap-4">
       <div class="flex min-w-0 items-center gap-2.5">
         <h1 id="attempt-title" class="font-display text-xl leading-tight font-bold sm:text-[1.375rem]">Your attempt</h1>
         <span v-if="attempt > 1" class="bg-card border-border text-muted-foreground rounded-full border px-2.5 py-0.5 text-xs font-semibold">Attempt {{ attempt }}</span>
+        <UiButton v-if="fill" variant="ghost" size="xs" class="text-muted-foreground hover:text-foreground" @click="$emit('toExercise')"><ArrowUp /> Exercise</UiButton>
       </div>
 
       <!-- Independent of the set-up choice, so step hints can be toggled cleanly at any time -->
@@ -70,6 +72,7 @@ defineExpose({ focusStep });
     <!-- Single unified Notion-style solution sheet -->
     <SolutionSheet
       ref="sheet"
+      :fill="fill"
       :content="content"
       :gap-step="gapStep"
       :gap-title="gap.title"

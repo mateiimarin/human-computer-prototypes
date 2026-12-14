@@ -90,16 +90,16 @@ watch(thinking, (on) => {
   else typing.value = false;
 });
 
-/** Where the text starts inside the chat bar, so the bubble can start there. */
+/** The bubble leaves from the right of the chat bar, just before the send button, wherever the text sat. */
 function composerOrigin() {
   const el = document.getElementById("tutor-input");
-  if (!el) return null;
-  const r = el.getBoundingClientRect();
-  const cs = getComputedStyle(el);
-  return { left: r.left + parseFloat(cs.paddingLeft), top: r.top + parseFloat(cs.paddingTop) };
+  const bar = el?.closest<HTMLElement>('[data-slot="input-group"]');
+  if (!el || !bar) return null;
+  const r = bar.getBoundingClientRect();
+  return { right: r.right - 44, top: el.getBoundingClientRect().top };
 }
 
-async function flyIn(index: number, origin: { left: number; top: number } | null, oldTop: number) {
+async function flyIn(index: number, origin: { right: number; top: number } | null, oldTop: number) {
   await nextTick();
   const sc = scroller.value;
   if (!sc) return;
@@ -110,7 +110,6 @@ async function flyIn(index: number, origin: { left: number; top: number } | null
   if (!origin || !bubble || !content || reduceMotion.value) return;
 
   const end = bubble.getBoundingClientRect();
-  const pad = getComputedStyle(content);
   const clone = bubble.cloneNode(true) as HTMLElement;
   Object.assign(clone.style, {
     position: "fixed",
@@ -121,6 +120,7 @@ async function flyIn(index: number, origin: { left: number; top: number } | null
     margin: "0",
     zIndex: "60",
     pointerEvents: "none",
+    transformOrigin: "100% 100%",
   });
   clone.setAttribute("aria-hidden", "true");
   document.body.appendChild(clone);
@@ -129,7 +129,7 @@ async function flyIn(index: number, origin: { left: number; top: number } | null
   try {
     await animate(
       clone,
-      { x: [origin.left - parseFloat(pad.paddingLeft) - end.left, 0], y: [origin.top - parseFloat(pad.paddingTop) - end.top, 0] },
+      { x: [origin.right - end.right, 0], y: [origin.top - end.top, 0], scale: [0.9, 1] },
       spring,
     );
   } finally {

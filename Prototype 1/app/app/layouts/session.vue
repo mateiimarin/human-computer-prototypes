@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowRight, EllipsisVertical, Lightbulb, PanelRightOpen, RotateCcw, SlidersHorizontal, X } from "@lucide/vue";
+import { ArrowRight, Lightbulb, PanelRightOpen, RotateCcw, SlidersHorizontal, X } from "@lucide/vue";
 import { toast } from "vue-sonner";
 import { phases } from "~/lib/journey";
 import { hintsLabel, remainingHints, shareByYou } from "~/domain/session";
@@ -117,7 +117,7 @@ function startOver() {
                   </span>
                 </button>
               </UiPopoverTrigger>
-              <UiPopoverContent align="end" :side-offset="8" class="w-80 rounded-2xl p-0 shadow-medium">
+              <UiPopoverContent align="end" :side-offset="8" class="w-64 rounded-2xl p-0 shadow-medium">
                 <div v-if="share !== null" class="space-y-2 p-4">
                   <div class="flex items-baseline justify-between gap-3">
                     <p class="text-sm font-semibold">Done by you</p>
@@ -126,16 +126,14 @@ function startOver() {
                   <div class="bg-foreground/8 h-1.5 overflow-hidden rounded-full" aria-hidden="true">
                     <div class="bg-forest h-full rounded-full transition-[width] duration-700" :style="{ width: `${share}%` }" />
                   </div>
-                  <p class="text-muted-foreground text-[13px] leading-relaxed">How much of this exercise you wrote yourself, counting hints and tutor questions. Not a measure of understanding.</p>
+                  <p class="text-muted-foreground text-[13px] leading-snug">Your own work, after hints and tutor help.</p>
                 </div>
                 <div v-if="showHints" class="space-y-2 p-4" :class="share !== null ? 'border-border border-t' : ''">
                   <div class="flex items-baseline justify-between gap-3">
                     <p class="text-sm font-semibold">Hints</p>
                     <p class="text-sm font-bold tabular-nums">{{ hintsText }}</p>
                   </div>
-                  <p class="text-muted-foreground text-[13px] leading-relaxed">
-                    {{ s.budget === 0 ? "You chose to work without hints. The tutor still answers questions, never with the full answer." : "Ask the tutor for one with the Hint button. Each hint is unlocked by a short question." }}
-                  </p>
+                  <p class="text-muted-foreground text-[13px] leading-snug">{{ s.budget === 0 ? "You chose to work without hints." : "Use Hint in the tutor chat." }}</p>
                   <UiButton variant="outline" size="sm" class="mt-1 w-full" @click="changeHints"><SlidersHorizontal /> Change hints</UiButton>
                 </div>
               </UiPopoverContent>
@@ -150,14 +148,12 @@ function startOver() {
             <UiTooltipContent>Tutor, timeline and notes</UiTooltipContent>
           </UiTooltip>
 
-          <UiDropdownMenu>
-            <UiDropdownMenuTrigger as-child>
-              <UiButton variant="ghost" size="icon-sm" class="shrink-0" aria-label="Session menu"><EllipsisVertical /></UiButton>
-            </UiDropdownMenuTrigger>
-            <UiDropdownMenuContent align="end" class="w-56 rounded-2xl p-1.5">
-              <UiDropdownMenuItem variant="destructive" class="rounded-xl py-2.5" @select="restartOpen = true"><RotateCcw /> Start over</UiDropdownMenuItem>
-            </UiDropdownMenuContent>
-          </UiDropdownMenu>
+          <UiTooltip>
+            <UiTooltipTrigger as-child>
+              <UiButton variant="ghost" size="icon-sm" class="shrink-0" aria-label="Start over" @click="restartOpen = true"><RotateCcw /></UiButton>
+            </UiTooltipTrigger>
+            <UiTooltipContent>Start over</UiTooltipContent>
+          </UiTooltip>
 
           <UiButton v-if="onWork" size="sm" class="shrink-0 max-sm:px-3.5" aria-label="Review my attempt" @click="reviewHandler?.()">Review <ArrowRight class="max-sm:hidden" /></UiButton>
         </div>

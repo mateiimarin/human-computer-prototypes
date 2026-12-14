@@ -35,11 +35,15 @@ const props = defineProps<{
   gapStep: number | null;
   gapTitle: string;
   gapExplanation: string | null;
+  /** Fill the space it is given and scroll inside, instead of growing with the text. */
+  fill?: boolean;
 }>();
 
 const s = useSession();
 const flashStep = ref<number | null>(null);
 const wrapperRef = ref<HTMLElement | null>(null);
+// The writing surface: the "/" menu's anchor is placed inside it, so it scrolls along with the text
+const canvasRef = ref<HTMLElement | null>(null);
 
 // Slash-command menu state
 interface SlashItem {
@@ -124,6 +128,9 @@ const editor = useEditor({
     }),
   ],
   editorProps: {
+    // Keep the line being written clear of the sheet's edges
+    scrollThreshold: 96,
+    scrollMargin: 96,
     attributes: {
       class: "solution-prose outline-none",
       "aria-label": "Your solution sheet",
@@ -328,7 +335,7 @@ function updateSlashMenu(ed: CoreEditor) {
 
   // Anchor the menu at the "/" so it stays put while the filter is typed
   const coords = ed.view.coordsAtPos(from);
-  const rect = wrapperRef.value?.getBoundingClientRect();
+  const rect = canvasRef.value?.getBoundingClientRect();
   if (rect) slashAnchor.value = { top: coords.top - rect.top, left: coords.left - rect.left, height: coords.bottom - coords.top };
   slashOpen.value = true;
 }
@@ -430,11 +437,12 @@ const toolBtnActive = "bg-foreground/8 text-foreground";
 </script>
 
 <template>
-  <div ref="wrapperRef" class="bg-card border-border relative rounded-2xl border shadow-small">
-    <!-- One slim toolbar, pinned under the header while you write. Headings, quotes and dividers live in the / menu. -->
+  <div ref="wrapperRef" class="bg-card border-border relative rounded-2xl border shadow-small" :class="fill ? 'flex min-h-0 flex-1 flex-col' : ''">
+    <!-- One slim toolbar. Everything here is also in the / menu. -->
     <div
       v-if="editor"
-      class="bg-card/95 border-border sticky top-[64px] z-10 flex items-center gap-0.5 overflow-x-auto rounded-t-2xl border-b px-2.5 py-1.5 backdrop-blur-xl sm:px-4"
+      class="bg-card/95 border-border z-10 flex flex-none items-center gap-0.5 overflow-x-auto rounded-t-2xl border-b px-2.5 py-1.5 backdrop-blur-xl sm:px-4"
+      :class="fill ? '' : 'sticky top-[64px]'"
       role="toolbar"
       aria-label="Solution formatting"
     >
@@ -456,30 +464,42 @@ const toolBtnActive = "bg-foreground/8 text-foreground";
 
       <span class="bg-border mx-1.5 h-4 w-px shrink-0" aria-hidden="true" />
 
+      <button type="button" :class="[toolBtn, editor.isActive('heading', { level: 2 }) ? toolBtnActive : '']" title="Heading" aria-label="Heading 2" @click="editor.chain().focus().toggleHeading({ level: 2 }).run()"><Heading2 /></button>
+      <button type="button" :class="[toolBtn, editor.isActive('heading', { level: 3 }) ? toolBtnActive : '']" title="Smaller heading" aria-label="Heading 3" @click="editor.chain().focus().toggleHeading({ level: 3 }).run()"><Heading3 /></button>
+
+      <span class="bg-border mx-1.5 h-4 w-px shrink-0" aria-hidden="true" />
+
       <button type="button" :class="[toolBtn, editor.isActive('bold') ? toolBtnActive : '']" title="Bold (Ctrl+B)" aria-label="Bold" @click="editor.chain().focus().toggleBold().run()"><Bold /></button>
       <button type="button" :class="[toolBtn, editor.isActive('italic') ? toolBtnActive : '']" title="Italic (Ctrl+I)" aria-label="Italic" @click="editor.chain().focus().toggleItalic().run()"><Italic /></button>
       <button type="button" :class="[toolBtn, editor.isActive('bulletList') ? toolBtnActive : '']" title="Bullet list" aria-label="Bullet list" @click="editor.chain().focus().toggleBulletList().run()"><List /></button>
       <button type="button" :class="[toolBtn, editor.isActive('orderedList') ? toolBtnActive : '']" title="Numbered list" aria-label="Numbered list" @click="editor.chain().focus().toggleOrderedList().run()"><ListOrdered /></button>
+      <button type="button" :class="[toolBtn, editor.isActive('blockquote') ? toolBtnActive : '']" title="Quote" aria-label="Quote" @click="editor.chain().focus().toggleBlockquote().run()"><Quote /></button>
 
       <span class="flex-1" />
       <button type="button" :class="[toolBtn, 'max-sm:hidden']" :disabled="!editor.can().undo()" title="Undo (Ctrl+Z)" aria-label="Undo" @click="editor.chain().focus().undo().run()"><Undo2 /></button>
       <button type="button" :class="[toolBtn, 'max-sm:hidden']" :disabled="!editor.can().redo()" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" @click="editor.chain().focus().redo().run()"><Redo2 /></button>
     </div>
 
-    <!-- The writing surface: generous margins, and tall enough to fill the screen -->
-    <div class="min-h-[max(420px,calc(100dvh-330px))] cursor-text px-6 pt-7 pb-16 sm:px-12 sm:pt-10" @click="editor?.commands.focus()">
-      <EditorContent :editor="editor" @click.stop />
-    </div>
+    <!-- The writing surface: generous margins. In fill mode it scrolls inside the sheet, which stays in place. -->
+    <div :class="fill ? 'min-h-0 flex-1 overflow-y-auto overscroll-contain' : ''" data-sheet-scroll>
+      <div
+        ref="canvasRef"
+        class="relative cursor-text px-6 pt-7 pb-16 sm:px-14 sm:pt-10"
+        :class="fill ? 'min-h-full' : 'min-h-[max(420px,calc(100dvh-330px))]'"
+        @click="editor?.commands.focus()"
+      >
+        <EditorContent :editor="editor" @click.stop />
 
-    <!-- "/" menu: a shadcn Popover + Command anchored at the slash. It flips and scrolls inside itself, so the page never grows. -->
-    <UiPopover :open="slashMenuOpen" @update:open="(open: boolean) => !open && closeSlash()">
-      <UiPopoverAnchor as-child>
-        <span
-          class="pointer-events-none absolute w-px"
-          :style="{ top: `${slashAnchor.top}px`, left: `${slashAnchor.left}px`, height: `${slashAnchor.height}px` }"
-          aria-hidden="true"
-        />
-      </UiPopoverAnchor>
+        <!-- Anchor for the "/" menu, at the slash -->
+        <UiPopover :open="slashMenuOpen" @update:open="(open: boolean) => !open && closeSlash()">
+          <UiPopoverAnchor as-child>
+            <span
+              class="pointer-events-none absolute w-px"
+              :style="{ top: `${slashAnchor.top}px`, left: `${slashAnchor.left}px`, height: `${slashAnchor.height}px` }"
+              aria-hidden="true"
+            />
+          </UiPopoverAnchor>
+          <!-- "/" menu: a shadcn Popover + Command. It flips and scrolls inside itself, so the page never grows. -->
       <UiPopoverContent
         side="bottom"
         align="start"
@@ -516,6 +536,8 @@ const toolBtnActive = "bg-foreground/8 text-foreground";
         </UiCommand>
       </UiPopoverContent>
     </UiPopover>
+      </div>
+    </div>
   </div>
 </template>
 

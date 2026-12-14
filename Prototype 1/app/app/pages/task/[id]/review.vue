@@ -26,6 +26,11 @@ const gap = computed(() => reviewGap(r.value, content.value));
 const supported = computed(() => reviewSupported(r.value, content.value));
 const gapStep = computed(() => gap.value.step);
 const canRevise = computed(() => r.value.explained || !!s.value.explainDraft.trim());
+/** Each step's state in this review: the flagged one, the ones after it that wait on it, or fine. */
+function status(i: number): "gap" | "waiting" | "ok" {
+  if (!open.value) return "ok";
+  return i === gapStep.value ? "gap" : i > gapStep.value ? "waiting" : "ok";
+}
 
 /* Labelled wait while the review is prepared */
 const analysing = ref(s.value.seenReview < (r.value?.version ?? 0));
@@ -89,7 +94,8 @@ async function toReflection() {
 </script>
 
 <template>
-  <div v-if="s && r && content" class="mx-auto w-full max-w-[860px] px-5 pt-6 sm:px-6 sm:pt-10">
+  <div v-if="s && r && content" class="bg-secondary min-h-[calc(100dvh-64px)]">
+  <div class="mx-auto w-full max-w-[860px] px-5 pt-6 sm:px-6 sm:pt-10">
     <AnimatePresence mode="wait" :initial="false">
       <!-- ANALYSING -->
       <Motion v-if="analysing" key="wait" :initial="{ opacity: 0, y: 20 }" :animate="{ opacity: 1, y: 0 }" :exit="{ opacity: 0, y: -16 }" :transition="{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }" class="mx-auto max-w-md pt-12 pb-24 sm:pt-24">
@@ -124,52 +130,82 @@ async function toReflection() {
         </div>
       </Motion>
 
-      <!-- RESULT: the same sheet as the workspace, read-only, with the feedback written against each step -->
+      <!-- RESULT: each submitted step as a card, with the feedback written against it -->
       <Motion v-else key="result" :initial="{ opacity: 0, y: 20 }" :animate="{ opacity: 1, y: 0 }" :transition="{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }">
-        <header class="mb-10 space-y-2">
-          <p class="text-muted-foreground text-sm font-semibold">Review of attempt {{ r.version }}</p>
-          <h1 class="font-display text-[2.3rem] leading-[1.03] font-bold text-balance sm:text-5xl">
+        <header class="mb-8 space-y-3">
+          <p class="text-muted-foreground text-sm font-semibold">Review of attempt {{ r.version }} <span aria-hidden="true">·</span> Feedback, not a grade</p>
+          <h1 class="font-display text-[2rem] leading-[1.08] font-bold text-balance sm:text-[2.6rem]">
             {{ open ? (r.outcome === "repeat" ? "The same step still has a problem" : "One step needs another look") : "No issues found" }}
           </h1>
-          <p class="text-muted-foreground max-w-xl text-[17px] leading-relaxed">Feedback on each step. Not a grade.</p>
-          <p v-if="stale" role="status" class="bg-warning text-warning-foreground mt-3 flex w-fit items-start gap-2 rounded-xl px-3.5 py-2 text-sm font-medium">
+          <!-- One chip per step: where things stand at a glance, and a way to jump there -->
+          <ol class="flex flex-wrap gap-2 pt-1" aria-label="Steps at a glance">
+            <li v-for="(step, i) in content.steps" :key="step.label">
+              <a
+                :href="`#review-step-${i}`"
+                class="inline-flex h-8 items-center gap-1.5 rounded-full pr-3 pl-1.5 text-[13px] font-semibold transition-opacity hover:opacity-80"
+                :class="status(i) === 'gap' ? 'bg-warning text-warning-foreground' : status(i) === 'waiting' ? 'bg-card text-muted-foreground border-border border' : 'bg-student text-student-foreground'"
+              >
+                <span class="grid size-5 place-items-center rounded-full" :class="status(i) === 'gap' ? 'bg-warning-foreground/12' : status(i) === 'waiting' ? 'bg-foreground/8' : 'bg-forest text-white'">
+                  <Flag v-if="status(i) === 'gap'" class="size-3" />
+                  <Check v-else-if="status(i) === 'ok'" class="size-3" :stroke-width="3" />
+                  <span v-else class="text-[11px]">{{ i + 1 }}</span>
+                </span>
+                {{ step.label }}
+              </a>
+            </li>
+          </ol>
+          <p v-if="stale" role="status" class="bg-warning text-warning-foreground flex w-fit items-start gap-2 rounded-xl px-3.5 py-2 text-sm font-medium">
             You changed your attempt since this review. Review again to check it.
           </p>
         </header>
 
         <section aria-label="Your submitted steps">
-          <ol>
-            <li v-for="(step, i) in content.steps" :id="`review-step-${i}`" :key="step.label" tabindex="-1" class="grid grid-cols-[36px_minmax(0,1fr)] gap-x-4 outline-none">
-              <div class="flex flex-col items-center">
-                <span
-                  class="grid size-9 shrink-0 place-items-center rounded-full text-sm font-bold"
-                  :class="open && i === gapStep ? 'bg-warning text-warning-foreground' : open && i > gapStep ? 'bg-foreground/8' : 'bg-forest text-white'"
-                >
-                  <Flag v-if="open && i === gapStep" class="size-4" />
-                  <Check v-else-if="!(open && i > gapStep)" class="size-4" :stroke-width="3" />
-                  <template v-else>{{ i + 1 }}</template>
-                </span>
-                <span v-if="i < content.steps.length - 1" class="my-2 w-0.5 flex-1 rounded-full" :class="open && i >= gapStep ? 'bg-foreground/12' : 'bg-forest/40'" aria-hidden="true" />
+          <ol class="space-y-4">
+            <li
+              v-for="(step, i) in content.steps"
+              :id="`review-step-${i}`"
+              :key="step.label"
+              tabindex="-1"
+              class="bg-card scroll-mt-24 overflow-hidden rounded-2xl border outline-none"
+              :class="status(i) === 'gap' ? 'border-warning-foreground/25 shadow-medium' : 'border-border shadow-small'"
+            >
+              <div class="p-5 sm:px-7 sm:py-6" :class="status(i) === 'waiting' ? 'opacity-70' : ''">
+                <div class="mb-3 flex items-center gap-3">
+                  <span
+                    class="grid size-8 shrink-0 place-items-center rounded-full text-sm font-bold"
+                    :class="status(i) === 'gap' ? 'bg-warning text-warning-foreground' : status(i) === 'waiting' ? 'bg-foreground/8' : 'bg-forest text-white'"
+                  >
+                    <Flag v-if="status(i) === 'gap'" class="size-4" />
+                    <Check v-else-if="status(i) === 'ok'" class="size-4" :stroke-width="3" />
+                    <template v-else>{{ i + 1 }}</template>
+                  </span>
+                  <h2 class="font-display min-w-0 flex-1 text-lg font-bold sm:text-xl">{{ step.label }}</h2>
+                  <span
+                    class="hidden shrink-0 text-[13px] font-semibold sm:inline"
+                    :class="status(i) === 'gap' ? 'text-warning-foreground' : status(i) === 'waiting' ? 'text-muted-foreground' : 'text-forest'"
+                  >
+                    {{ status(i) === "gap" ? "Needs another look" : status(i) === "waiting" ? `Waits on step ${gapStep + 1}` : "Looks right" }}
+                  </span>
+                </div>
+
+                <!-- What was submitted -->
+                <div v-if="r.blocks[i]?.trim()" class="text-[17px] leading-8 sm:pl-11"><RichText :text="r.blocks[i]!" /></div>
+                <p v-else class="text-muted-foreground italic sm:pl-11">Nothing written.</p>
+
+                <!-- Feedback for this step -->
+                <p v-if="status(i) === 'waiting'" class="text-muted-foreground mt-3 flex items-start gap-2 text-[15px] leading-snug sm:pl-11">
+                  <CornerDownRight class="mt-0.5 size-4 shrink-0" /> Depends on step {{ gapStep + 1 }}. Fix that one first.
+                </p>
+                <p v-else-if="status(i) === 'ok'" class="bg-student text-student-foreground mt-4 flex items-start gap-2 rounded-xl px-3.5 py-2.5 text-[15px] leading-snug font-medium sm:ml-11">
+                  <Check class="mt-0.5 size-4 shrink-0" :stroke-width="3" /> <span><RichText :text="supported[i] || content.supported[i]!" /></span>
+                </p>
               </div>
-              <div class="min-w-0 pb-10">
-              <h2 class="font-display mb-1.5 flex min-h-9 items-center text-xl font-bold">{{ step.label }}</h2>
 
-              <div v-if="r.blocks[i]?.trim()" class="text-[17px] leading-8"><RichText :text="r.blocks[i]!" /></div>
-              <p v-else class="text-muted-foreground italic">Nothing written.</p>
-
-              <!-- Feedback for this step -->
-              <p v-if="open && i > gapStep" class="text-muted-foreground mt-3 flex items-start gap-2 text-[15px] leading-snug">
-                <CornerDownRight class="mt-0.5 size-4 shrink-0" /> Depends on step {{ gapStep + 1 }}. Fix that one first.
-              </p>
-              <p v-else-if="!(open && i === gapStep)" class="text-forest mt-3 flex items-start gap-2 text-[15px] leading-snug font-medium">
-                <Check class="mt-0.5 size-4 shrink-0" :stroke-width="3" /> <span><RichText :text="supported[i] || content.supported[i]!" /></span>
-              </p>
-
-              <!-- The issue: a calm white card. Colour is kept to one small label; the text carries the hierarchy. -->
-              <article v-else aria-labelledby="gap-title" class="bg-card border-border shadow-small mt-5 overflow-hidden rounded-2xl border">
-                <div class="space-y-5 p-5 sm:p-7">
-                  <div class="space-y-2.5">
-                    <h3 id="gap-title" class="font-display text-[1.375rem] leading-snug font-bold text-balance sm:text-2xl"><RichText :text="gap.title" /></h3>
+              <!-- The issue, inside the step's own card -->
+              <article v-if="status(i) === 'gap'" aria-labelledby="gap-title" class="border-border border-t">
+                <div class="space-y-5 p-5 sm:px-7 sm:py-6">
+                  <div class="space-y-2">
+                    <h3 id="gap-title" class="font-display text-[1.3rem] leading-snug font-bold text-balance sm:text-[1.5rem]"><RichText :text="gap.title" /></h3>
                     <p class="text-muted-foreground max-w-[62ch] text-[16px] leading-relaxed"><RichText :text="gap.detail" /></p>
                     <p v-if="r.outcome === 'repeat'" class="text-muted-foreground max-w-[62ch] text-[15px] leading-relaxed">{{ content.repeatNote }}</p>
                   </div>
@@ -189,7 +225,7 @@ async function toReflection() {
                 </div>
 
                 <!-- Explain first, then revise -->
-                <div class="bg-muted/60 border-border space-y-3 border-t p-5 sm:px-7 sm:py-6">
+                <div class="bg-muted border-border space-y-3 border-t p-5 sm:px-7 sm:py-6">
                   <template v-if="r.explained">
                     <p class="text-forest flex items-center gap-2 text-sm font-semibold"><Check class="size-4" :stroke-width="3" /> Your explanation</p>
                     <p class="text-[16px] leading-relaxed">{{ r.explanation }}</p>
@@ -203,7 +239,7 @@ async function toReflection() {
                       <UiLabel for="explanation" class="font-display text-lg font-bold">Why does this step fail?</UiLabel>
                       <p id="explain-help" class="text-muted-foreground text-sm leading-relaxed">In your own words. Then you'll fix the step yourself.</p>
                     </div>
-                      <UiTextarea id="explanation" v-model="s.explainDraft" class="bg-card min-h-[110px] text-[16px]" placeholder="This isn't marked." aria-describedby="explain-help" />
+                    <UiTextarea id="explanation" v-model="s.explainDraft" class="bg-card min-h-[110px] text-[16px]" placeholder="This isn't marked." aria-describedby="explain-help" />
                     <div class="flex flex-wrap items-center gap-x-3 gap-y-2 pt-1">
                       <span id="confidence-label" class="text-muted-foreground text-sm font-medium">How sure are you?</span>
                       <div class="flex gap-1.5" role="radiogroup" aria-labelledby="confidence-label">
@@ -224,13 +260,12 @@ async function toReflection() {
                   </template>
                 </div>
               </article>
-              </div>
             </li>
           </ol>
         </section>
 
         <!-- Same bar as the workspace: back on the left, the next step on the right -->
-        <div class="before:bg-background/90 before:border-border sticky bottom-0 z-20 mt-6 py-3 before:absolute before:inset-y-0 before:left-1/2 before:-z-10 before:w-screen before:-translate-x-1/2 before:border-t before:backdrop-blur-xl">
+        <div class="before:bg-background/90 before:border-border sticky bottom-0 z-20 mt-8 py-3 before:absolute before:inset-y-0 before:left-1/2 before:-z-10 before:w-screen before:-translate-x-1/2 before:border-t before:backdrop-blur-xl">
           <div class="flex items-center justify-between gap-3">
             <UiButton variant="outline" size="lg" class="max-sm:size-11 max-sm:px-0 max-sm:has-[>svg]:px-0" aria-label="Back to my attempt" @click="navigateTo(`/task/${id}/work`)"><ArrowLeft /> <span class="max-sm:hidden">Back</span></UiButton>
             <div v-if="open" class="flex items-center gap-1.5 sm:gap-3">
@@ -244,6 +279,8 @@ async function toReflection() {
         </div>
       </Motion>
     </AnimatePresence>
+
+  </div>
 
     <UiAlertDialog v-model:open="finishOpen">
       <UiAlertDialogContent>
