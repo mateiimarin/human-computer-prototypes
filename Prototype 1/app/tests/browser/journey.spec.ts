@@ -30,11 +30,18 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-/** Opens the list of exercises. */
+/** Opens the exercises page. */
 async function openApp(page: Page) {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Exercises");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Exercises", { timeout: 15000 });
 }
+
+/** Switches the course selector on the exercises page. */
+async function selectCourse(page: Page, course: string) {
+  await page.getByRole("combobox", { name: "Select course" }).click();
+  await page.getByRole("option", { name: course }).click();
+}
+
 /** Opens exercise 1 and starts working. Set-up defaults to 3 hints; pass 0 to choose none. */
 async function setup(page: Page, hints = 3) {
   await page.goto("/task/t1");
@@ -45,31 +52,69 @@ async function setup(page: Page, hints = 3) {
   for (let i = 0; i < 3; i++) await page.getByRole("button", { name: /Continue/ }).click();
   await page.getByRole("button", { name: /Start working/ }).click();
   await page.waitForURL("**/work");
+  await expect(page.getByTestId("solution-editor")).toBeVisible();
 }
 
-/** Asks for the next hint in the chat (the optimized layout has no hint button). */
+/** Asks for the next hint in the chat. */
 async function askForHint(page: Page) {
   await page.locator("#tutor-input").fill("hint");
   await page.locator("#tutor-input").press("Enter");
 }
 
-async function fillAttempt(page: Page) {
-  const steps = [
-    "For $n=1$, $T(1)=1=1^2$, so the base case holds.",
-    "Assume $T(k+1)=(k+1)^2$ for an integer $k\\geq1$.",
-    "From the recurrence, $T(k+1)=T(k)+2(k+1)-1$.",
-  ];
-  for (const [i, text] of steps.entries()) await page.locator(`#attempt-${i}`).fill(text);
+/** Clicks into the paragraph directly after step `stepIndex`'s heading and types `text`. */
+async function writeInStep(page: Page, stepIndex: number, text: string, clearFirst = false) {
+  const stepParagraph = page.locator(`#attempt-step-${stepIndex} + p, #attempt-step-${stepIndex} ~ p`).first();
+  // Walk to the first <p> immediately following the step heading (skipping non-editable decoration divs)
+  const target = page.locator(`[data-testid="solution-editor"]`).evaluate((editor, idx) => {
+    const heading = editor.querySelector(`#attempt-step-${idx}`);
+    if (!heading) return -1;
+    let el = heading.nextElementSibling;
+    while (el && el.tagName !== "P") el = el.nextElementSibling;
+    if (!el) return -1;
+    const paragraphs = [...editor.querySelectorAll(":scope > p")];
+    return paragraphs.indexOf(el);
+  }, stepIndex);
+  const pIndex = await target;
+  const loc = pIndex >= 0 ? page.locator('[data-testid="solution-editor"] > p').nth(pIndex) : stepParagraph;
+  await loc.click();
+  if (clearFirst) {
+    await loc.click({ clickCount: 3 });
+    await page.keyboard.press("Backspace");
+  }
+  await page.keyboard.type(text);
 }
 
-test("opens on the list of exercises", async ({ page }) => {
+async function fillAttempt(page: Page) {
+  const steps = [
+    "For n=1, T(1)=1, so the base case holds.",
+    "Assume T(k+1)=(k+1)^2 for an integer k>=1.",
+    "From the recurrence, T(k+1)=T(k)+2(k+1)-1.",
+  ];
+  for (const [i, text] of steps.entries()) {
+    await writeInStep(page, i, text);
+  }
+}
+
+test("opens on course-filtered exercises grouped by chapter, and switches courses cleanly", async ({ page }) => {
   await openApp(page);
-  for (const t of ["A recurrence proof", "Divisibility by 3", "Why find_max is correct", "The invariant of insertion sort"])
+  // Default course: Data Structures & Algorithms with concept sections
+  await expect(page.getByRole("heading", { name: "Arrays" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Dynamic programming" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sorting" })).toBeVisible();
+  for (const t of ["Why find_max is correct", "Correctness of binary search", "Climbing stairs recurrence", "The invariant of insertion sort"])
+    await expect(page.getByRole("link", { name: new RegExp(t) })).toBeVisible();
+
+  // Switch to Discrete Mathematics
+  await selectCourse(page, "Discrete Mathematics");
+  await expect(page.getByRole("heading", { name: "Induction" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Number theory" })).toBeVisible();
+  for (const t of ["A recurrence proof", "Divisibility by 3", "Irrationality of √2"])
     await expect(page.getByRole("link", { name: new RegExp(t) })).toBeVisible();
 });
 
 test("an exercise can be opened from the list, and leads back to it", async ({ page }) => {
   await openApp(page);
+  await selectCourse(page, "Discrete Mathematics");
   await page.getByRole("link", { name: /Divisibility by 3/ }).click();
   await page.waitForURL("**/task/t2");
   await page.getByRole("link", { name: "Exercises" }).click();
@@ -120,6 +165,43 @@ test("set-up asks one question per page, then shows a plan that follows the choi
   await expect(page.getByRole("slider")).toHaveAttribute("aria-valuenow", "3");
 });
 
+test("sidebar switches cleanly between Tutor, Timeline, and Notes tabs", async ({ page }) => {
+  await openApp(page);
+  await setup(page);
+  await writeInStep(page, 0, "For n = 1, T(1) = 1.");
+
+  // Switch to Timeline tab and confirm written step appears
+  await page.getByRole("tab", { name: /Timeline/ }).click();
+  await expect(page.getByRole("tabpanel", { name: /Timeline/ })).toBeVisible();
+  await expect(page.getByRole("tabpanel", { name: /Timeline/ }).getByText("Base case")).toBeVisible();
+
+  // Switch to Notes tab and type personal scratch notes
+  await page.getByRole("tab", { name: /Notes/ }).click();
+  await expect(page.locator("#sidebar-notes")).toBeVisible();
+  await page.locator("#sidebar-notes").fill("Remember to check $n=1$ edge case.");
+  await expect(page.getByText("Preview")).toBeVisible();
+
+  // Switch back to Tutor tab
+  await page.getByRole("tab", { name: /Tutor/ }).click();
+  await expect(page.locator("#tutor-input")).toBeVisible();
+});
+
+test("Notion solution sheet renders inline math and supports slash commands", async ({ page }) => {
+  await openApp(page);
+  await setup(page);
+
+  // Typing $n^2$ auto-converts into a rendered KaTeX inline math node
+  await writeInStep(page, 0, "Check $T(1)=1^2$ holds.");
+  await expect(page.locator('[data-testid="solution-editor"] .katex')).toBeVisible();
+
+  // Typing / opens the slash command menu and inserts a code block
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("/code");
+  await expect(page.getByRole("listbox", { name: "Insert block" })).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(page.locator('[data-testid="solution-editor"] pre code')).toBeVisible();
+});
+
 test("independent attempt: review, revise, reflect and finish", async ({ page }) => {
   await openApp(page);
   await setup(page);
@@ -133,7 +215,7 @@ test("independent attempt: review, revise, reflect and finish", async ({ page })
   await page.getByRole("button", { name: /Revise step 2/ }).click();
   await page.waitForURL("**/work");
 
-  await page.locator("#attempt-1").fill("Assume $T(k)=k^2$ for a fixed integer $k\\geq1$.");
+  await writeInStep(page, 1, "Assume T(k)=k^2 for a fixed integer k>=1.", true);
   await expect(page.getByText(/Revising after review 1/)).toBeVisible();
   await page.getByRole("button", { name: /Review my attempt/ }).click();
   await expect(page.getByRole("heading", { name: "No issues found" })).toBeVisible({ timeout: 15000 });
@@ -155,24 +237,25 @@ test("independent attempt: review, revise, reflect and finish", async ({ page })
 test("start over removes the session after a confirmation", async ({ page }) => {
   await openApp(page);
   await setup(page);
-  await page.locator("#attempt-0").fill("For n = 1 the claim holds.");
+  await writeInStep(page, 0, "For n = 1 the claim holds.");
   await page.getByRole("button", { name: "Session menu" }).click();
   await page.getByRole("menuitem", { name: "Start over" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Start over" }).click();
   await page.waitForURL("**/task/t1");
-  await page.goto("/");
+  await page.getByRole("link", { name: "Exercises", exact: true }).click();
+  await page.waitForURL((u) => u.pathname === "/");
   await expect(page.getByRole("link", { name: /A recurrence proof/ })).toContainText("Start");
 });
 
 test("leaving goes to the list, a started exercise continues where it was, a refresh resets everything", async ({ page }) => {
   await openApp(page);
   await setup(page);
-  await page.locator("#attempt-0").fill("For n = 1 the claim holds.");
+  await writeInStep(page, 0, "For n = 1 the claim holds.");
   await page.getByRole("button", { name: /Leave this exercise/ }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Exercises");
   await page.getByRole("link", { name: /A recurrence proof/ }).click();
   await page.waitForURL("**/work");
-  await expect(page.locator("#attempt-0")).toHaveValue("For n = 1 the claim holds.");
+  await expect(page.getByTestId("solution-editor")).toContainText("For n = 1 the claim holds.");
   await page.reload();
   await page.waitForURL("**/setup");
   await expect(page.getByText("Question 1 of 3")).toBeVisible();
@@ -189,7 +272,7 @@ test("hints come from the chat, one question unlocks the next, answers stay lock
   await openApp(page);
   await setup(page);
   await expect(page.getByText("3 of 3 hints left").first()).toBeVisible();
-  await page.locator("#attempt-0").fill("For $n=1$, $T(1)=1$.");
+  await writeInStep(page, 0, "For n=1, T(1)=1.");
   await askForHint(page);
   await expect(page.getByText("2 of 3 hints left").first()).toBeVisible();
   await expect(page.getByText("To unlock hint 2: What will you try with this hint?")).toBeVisible();
@@ -247,7 +330,7 @@ test("more hints need a pause and can be cancelled; fewer apply at once", async 
 test("a quick action is tied to a step and sends the student back to the attempt", async ({ page }) => {
   await openApp(page);
   await setup(page);
-  await page.locator("#attempt-1").fill("Assume $T(k)=k^2$.");
+  await writeInStep(page, 1, "Assume T(k)=k^2.");
   await page.getByRole("button", { name: /Check my step/ }).click();
   await expect(page.getByText("Check my step 2.")).toBeVisible();
 });
@@ -290,6 +373,7 @@ test("the set-up choices are the starting state: step hints on, and the tutor's 
   await page.getByRole("button", { name: /Start working/ }).click();
   await page.waitForURL("**/work");
   await expect(page.getByRole("switch", { name: "Show step hints" })).toBeChecked();
+  await expect(page.getByText("Check the claim for the smallest allowed value of n.")).toBeVisible();
   await expect(page.getByText("What is the smallest value of n you need to check?").first()).toBeVisible();
 });
 

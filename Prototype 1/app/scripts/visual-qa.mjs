@@ -48,8 +48,20 @@ for (const [label, width, height] of [["desktop", 1440, 900], ["phone", 390, 844
     "Assume $T(k+1)=(k+1)^2$ for an integer $k\\geq1$.",
     "From the recurrence, $T(k+1)=T(k)+2(k+1)-1$.",
   ];
-  for (const [i, text] of steps.entries()) await page.locator(`#attempt-${i}`).fill(text);
-  await page.locator("#attempt-1").click();
+  for (const [i, text] of steps.entries()) {
+    const pIndex = await page.locator('[data-testid="solution-editor"]').evaluate((editor, idx) => {
+      const heading = editor.querySelector(`#attempt-step-${idx}`);
+      if (!heading) return -1;
+      let el = heading.nextElementSibling;
+      while (el && el.tagName !== "P") el = el.nextElementSibling;
+      if (!el) return -1;
+      return [...editor.querySelectorAll(":scope > p")].indexOf(el);
+    }, i);
+    if (pIndex >= 0) {
+      await page.locator('[data-testid="solution-editor"] > p').nth(pIndex).click();
+      await page.keyboard.type(text);
+    }
+  }
   await page.waitForTimeout(500);
   await page.screenshot({ path: `${out}/${label}-work-filled.png` });
   await page.getByRole("button", { name: /Review my attempt/ }).click();

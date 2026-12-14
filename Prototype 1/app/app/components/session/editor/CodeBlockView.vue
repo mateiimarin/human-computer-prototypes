@@ -55,6 +55,6 @@ async function copyCode() {
         {{ copied ? "Copied" : "Copy" }}
       </button>
     </div>
-    <pre class="overflow-x-auto px-4 py-3 font-mono text-[13.5px] leading-relaxed"><NodeViewContent as="code" /></pre>
+    <pre class="overflow-x-auto px-4 py-3 font-mono text-[13.5px] leading-relaxed"><NodeViewContent as="code" class="block min-h-[1.5em]" /></pre>
   </NodeViewWrapper>
 </template>

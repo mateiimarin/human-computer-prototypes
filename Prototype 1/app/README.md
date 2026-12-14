@@ -31,10 +31,10 @@ One list and one journey. See [docs/SIMPLIFICATION.md](docs/SIMPLIFICATION.md) f
 
 | Screen | What it does |
 | --- | --- |
-| **Exercises** (`/`) | The four exercises. Each row says *Start*, *Continue* or *View reflection*. |
+| **Exercises** (`/`) | Course selector with exercises grouped by concept/chapter. Each row shows status (*Start*, *Continue*, or *View reflection*). |
 | **Exercise** | The statement, and the button to start or continue. |
 | **Set up** | Three questions, one page each (number of hints 0–5, starter question, how to begin), then a plan that summarizes the choices. |
-| **Work** | The exercise, one attempt sheet with three steps, a tutor that asks which step you mean and sends you back to it, gated hints, "Who thought it?" in the sidebar, a way to change the number of hints (with a pause). |
+| **Work** | Collapsible exercise prompt, one unified Notion-style solution sheet with editable step headings, inline/block KaTeX math, code blocks, and `/` commands, plus a 3-tab sidebar (**Tutor**, **Timeline**, **Notes**) and a way to change the number of hints (with a pause). |
 | **Review** | A labelled wait, then the same sheet with feedback on each step, then explain and revise. |
 | **Reflect** | Who thought it: counts, points to revisit, every contribution with a link back, and a way to correct a label. *Finish* returns to the list. |
 
@@ -42,13 +42,18 @@ The session menu (top right) has **Start over**, which removes the exercise's se
 
 ### Exercises
 
-- Discrete Mathematics: **A recurrence proof**, **Divisibility by 3**
-- Algorithms: **Why `find_max` is correct**, **The invariant of insertion sort**
+- **Data Structures & Algorithms**:
+  - *Arrays*: **Why `find_max` is correct**, **Correctness of binary search**
+  - *Dynamic programming*: **Climbing stairs recurrence**
+  - *Sorting*: **The invariant of insertion sort**
+- **Discrete Mathematics**:
+  - *Induction*: **A recurrence proof**, **Divisibility by 3**
+  - *Number theory*: **Irrationality of √2**
 
 Each has full content (statement, steps, hints, gate questions, prepared tutor replies and sample attempts) in
-`app/data/content/`. The worked solutions in `server/utils/solutions.ts` are server-only: the AI uses them to judge the
-student's work and never shows them. The tutor chat, the hints, the review and the "Explain it back" feedback are all
-written by the AI.
+`app/data/content/`. The worked solutions in `server/utils/solutions.ts` are server-only: the AI (Claude Haiku 5.5) uses
+them to judge the student's work and never shows them. The tutor chat, the hints, the review and the "Explain it back"
+feedback are all written by the AI.
 
 ## Structure
 

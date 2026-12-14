@@ -32,7 +32,7 @@ and reflect redirect to work until something has been submitted). Unknown exerci
 
 ## AI (Milestone 4)
 
-- `server/api/ai/{tutor,hint,review}.post.ts` call Claude Sonnet 5.5 (`server/utils/claude.ts`, structured JSON output)
+- `server/api/ai/{tutor,hint,review}.post.ts` call Claude Haiku 5.5 (`server/utils/claude.ts`, structured JSON output)
   with the exercise, the student's steps and the recent chat. On failure they answer `{ error }` with a readable reason
   (no key, invalid key, rate limit, timeout, refusal). `composables/useAi.ts` returns `{ data }` or `{ error }`; there
   is no fallback to prepared replies.
@@ -45,9 +45,9 @@ and reflect redirect to work until something has been submitted). Unknown exerci
 - `server/api/ai/explain-back.post.ts` reads the "Explain it back" explanation against the exercise and the final attempt
   (`markExplainedBack` keeps the result on the session). `server/utils/solutions.ts` has a worked solution per exercise;
   it is given to the model only, through `describeTask`, and never sent to the browser.
-- Work-page layout follows the Milestone 3 optimization: "Who thought it?" stacked at the top of the tutor sidebar,
-  quick actions ("Check my step", "Where do I start?", "Explain notation") above the chat input, no
-  hint button, "% done by me" (`shareByYou`) in the header, no timer. The sidebar is open by default on laptop width.
+- Work-page layout features a collapsible exercise prompt above a single unified Notion-style solution sheet (`SolutionSheet.vue`)
+  with editable step headings, inline/display KaTeX math, code blocks, and `/` slash commands that sync into `session.blocks`,
+  paired with a 3-tab right sidebar (**Tutor**, **Timeline**, **Notes**) and "% done by me" (`shareByYou`) in the header.
 
 ## Content
 
@@ -67,5 +67,5 @@ disclosure and route changes. The assistance pause is a ring driven by wall-cloc
 
 ## Known edges
 
-- Only the four scripted exercises exist.
+- Seven scripted exercises across two courses exist (Data Structures & Algorithms, Discrete Mathematics).
 - `ui/` still contains shadcn components the screens no longer use (questionnaire, calendar, sidebar, …). They are inert.

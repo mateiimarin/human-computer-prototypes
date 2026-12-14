@@ -382,3 +382,52 @@ describe("% done by me", () => {
     expect(shareByYou(s, content)).toBe(50);
   });
 });
+
+describe("Notion solution sheet document <-> blocks bridge", () => {
+  it("keeps empty pre-seeded step headings as empty blocks so hasWork stays false", async () => {
+    const { createSolutionDoc, extractBlocksFromDoc } = await import("../app/lib/editor/solutionDoc");
+    const doc = createSolutionDoc(content, ["", "", ""]);
+    expect(extractBlocksFromDoc(doc, content.steps.map((st) => st.label))).toEqual(["", "", ""]);
+  });
+
+  it("round-trips inline math, display math, code blocks, lists, and formatting per step", async () => {
+    const { createSolutionDoc, extractBlocksFromDoc } = await import("../app/lib/editor/solutionDoc");
+    const blocks: [string, string, string] = [
+      "For $n=1$, **base case** holds.",
+      "Assume $T(k)=k^2$ for fixed $k\\geq1$.\n\n$$\nT(k) = k^2\n$$",
+      "```python\ndef step(k):\n    return k * k + 2 * k + 1\n```\n\n- Expands recurrence\n- Applies hypothesis",
+    ];
+    const doc = createSolutionDoc(content, blocks);
+    const extracted = extractBlocksFromDoc(doc, content.steps.map((st) => st.label));
+    expect(extracted[0]).toBe("For $n=1$, **base case** holds.");
+    expect(extracted[1]).toContain("$T(k)=k^2$");
+    expect(extracted[1]).toContain("$$\nT(k) = k^2\n$$");
+    expect(extracted[2]).toContain("```python\ndef step(k):\n    return k * k + 2 * k + 1\n```");
+    expect(extracted[2]).toContain("- Expands recurrence");
+  });
+
+  it("never loses writing if the student deletes step headings and writes freely", async () => {
+    const { extractBlocksFromDoc } = await import("../app/lib/editor/solutionDoc");
+    const freeDoc = {
+      type: "doc",
+      content: [{ type: "paragraph", content: [{ type: "text", text: "Free-form proof draft." }] }],
+    };
+    expect(extractBlocksFromDoc(freeDoc)).toEqual(["Free-form proof draft.", "", ""]);
+  });
+});
+
+describe("course and chapter catalog", () => {
+  it("has content for every task and groups multiple concepts per course", async () => {
+    const { tasks } = await import("../app/data/exercises");
+    const courses = new Map<string, Set<string>>();
+    for (const t of tasks) {
+      expect(contents[t.id]).toBeDefined();
+      if (!courses.has(t.course)) courses.set(t.course, new Set());
+      courses.get(t.course)!.add(t.topic);
+    }
+    expect(courses.size).toBeGreaterThanOrEqual(2);
+    for (const topics of courses.values()) {
+      expect(topics.size).toBeGreaterThanOrEqual(2);
+    }
+  });
+});
