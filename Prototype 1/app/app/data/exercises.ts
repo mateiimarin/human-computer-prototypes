@@ -1,11 +1,14 @@
 import type { Defaults, Task } from "./types";
 
-/** The exercises on offer. Each one has scripted content in `content/`. */
+/** The exercises on offer, organized by course and concept/chapter. Each one has scripted content in `content/`. */
 export const tasks: Task[] = [
+  { id: "t4", course: "Data Structures & Algorithms", title: "Why find_max is correct", topic: "Arrays" },
+  { id: "t7", course: "Data Structures & Algorithms", title: "Correctness of binary search", topic: "Arrays" },
+  { id: "t6", course: "Data Structures & Algorithms", title: "Climbing stairs recurrence", topic: "Dynamic programming" },
+  { id: "t5", course: "Data Structures & Algorithms", title: "The invariant of insertion sort", topic: "Sorting" },
   { id: "t1", course: "Discrete Mathematics", title: "A recurrence proof", topic: "Induction" },
   { id: "t2", course: "Discrete Mathematics", title: "Divisibility by 3", topic: "Induction" },
-  { id: "t4", course: "Algorithms", title: "Why find_max is correct", topic: "Loop invariants" },
-  { id: "t5", course: "Algorithms", title: "The invariant of insertion sort", topic: "Loop invariants" },
+  { id: "t3", course: "Discrete Mathematics", title: "Irrationality of √2", topic: "Number theory" },
 ];
 
 /** Where every new session starts. The student confirms or changes it in set-up. */

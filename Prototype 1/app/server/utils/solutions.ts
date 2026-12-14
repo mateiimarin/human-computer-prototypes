@@ -13,6 +13,11 @@ Step 1 (base case): n = 1 gives 1^3 - 1 = 0 = 3*0, a multiple of 3.
 Step 2 (induction hypothesis): assume k^3 - k = 3m for some integer m and one fixed k >= 1.
 Step 3 (induction step): (k+1)^3 - (k+1) = k^3 + 3k^2 + 3k + 1 - k - 1 = (k^3 - k) + 3k^2 + 3k = 3m + 3(k^2 + k) = 3(m + k^2 + k), a multiple of 3. By induction the claim holds for every n >= 1.
 Typical mistakes: concluding from the 3k^2 term alone and ignoring the other terms; never using the hypothesis for k^3 - k; writing the hypothesis for k+1.`,
+  t3: `Claim: sqrt(2) is irrational.
+Step 1 (assume the opposite): assume sqrt(2) = p/q for integers p, q with q != 0 and gcd(p, q) = 1 (lowest terms).
+Step 2 (show both are even): squaring gives p^2 = 2q^2, so p^2 is even, hence p is even. Write p = 2k; then 4k^2 = 2q^2, so q^2 = 2k^2 is even, hence q is also even.
+Step 3 (reach a contradiction): 2 divides both p and q, contradicting gcd(p, q) = 1. Thus sqrt(2) is irrational.
+Typical mistakes: forgetting to assume p/q is in lowest terms (gcd(p, q) = 1); not justifying why q must also be even after substituting p = 2k.`,
   t4: `Claim: find_max returns the largest element of any non-empty array a of length n.
 Invariant: before the iteration for index i, m = max(a[0], ..., a[i-1]).
 Step 1 (initialization): before the first iteration i = 1 and m = a[0], which is the maximum of a[0..0].
@@ -25,4 +30,15 @@ Step 1 (initialization): for j = 1 the prefix is the single element a[0], which 
 Step 2 (maintenance): the inner loop shifts every element larger than key one place to the right, without losing or duplicating any, and then writes key into the gap. So a[0..j] is sorted and holds exactly the original elements of a[0..j]. Both parts of the invariant hold for j+1.
 Step 3 (termination): the loop ends with j = n. The invariant covers a[0..n-1]: it is sorted and holds the original elements, so the whole array is sorted.
 Typical mistakes: an invariant that only says "sorted"; not saying where the inner loop leaves key; concluding at termination without saying which positions the invariant covers.`,
+  t6: `Claim: W(n), the number of distinct ways to climb n steps using 1- or 2-step moves, satisfies W(1) = 1, W(2) = 2 (or W(0) = 1, W(1) = 1), and W(k) = W(k-1) + W(k-2) for k >= 3, computable in O(n) time.
+Step 1 (state & base cases): define W(k) as the number of distinct move sequences reaching step k. Give two valid base cases (e.g. W(1) = 1 and W(2) = 2, or W(0) = 1 and W(1) = 1).
+Step 2 (recurrence relation): every valid sequence reaching step k ends with either a 1-step move (from k-1) or a 2-step move (from k-2). These two sets are disjoint and exhaustive, so W(k) = W(k-1) + W(k-2).
+Step 3 (evaluation & complexity): compute W(k) bottom-up in increasing order of k (or memoized) so each subproblem is solved once in O(1) time, giving O(n) total time.
+Typical mistakes: supplying only one base case for a depth-2 recurrence; stating W(k) = W(k-1) + W(k-2) without justifying disjointness/exhaustiveness; claiming exponential complexity or omitting evaluation order.`,
+  t7: `Claim: binary_search returns an index i with a[i] = x if x is in sorted array a, and -1 otherwise.
+Invariant: before each iteration, if x appears in a, then its index lies in [lo, hi].
+Step 1 (initialization): before the loop, lo = 0 and hi = n - 1, so [lo, hi] covers the entire array and the invariant holds.
+Step 2 (maintenance): assume the invariant holds. If a[mid] == x we return mid (correct). If a[mid] < x, because a is sorted every element at index <= mid is < x, so x can only lie in [mid+1, hi], and setting lo = mid + 1 preserves the invariant. If a[mid] > x, because a is sorted every element at index >= mid is > x, so setting hi = mid - 1 preserves the invariant.
+Step 3 (termination): each non-returning iteration strictly shrinks hi - lo + 1 (at least by 1, in fact halves it), so the loop terminates. If it exits the loop, lo > hi, so [lo, hi] is empty; by the invariant x cannot be in a, so returning -1 is correct.
+Typical mistakes: omitting sortedness when justifying why half the array can be discarded; handling only one of a[mid] < x or a[mid] > x; forgetting to argue why the loop terminates.`,
 };

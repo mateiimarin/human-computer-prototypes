@@ -6,6 +6,7 @@ export default defineNuxtRouteMiddleware((to) => {
     const [, id, step] = match;
     const task = app.task(id!);
     if (!task) return navigateTo("/", { replace: true });
+    app.state.value.selectedCourse = task.course;
     if (!step) return;
     if (!app.hasContent(id!)) return navigateTo(`/task/${id}`, { replace: true });
     const s = app.ensureSession(id!);

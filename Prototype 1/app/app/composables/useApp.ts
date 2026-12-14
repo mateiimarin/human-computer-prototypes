@@ -10,10 +10,14 @@ interface AppState {
   sessions: Record<string, Session>;
   /** Which prepared review outcome the next check shows (chosen with ⌘K). */
   scenario: Scenario;
+  /** Currently selected course on the exercises page. */
+  selectedCourse: string;
 }
 
+const courses = [...new Set(tasks.map((t) => t.course))];
+
 function initial(): AppState {
-  return { sessions: {}, scenario: "issue" };
+  return { sessions: {}, scenario: "issue", selectedCourse: courses[0] ?? "" };
 }
 
 export function useApp() {
@@ -71,5 +75,19 @@ export function useApp() {
     return !!s && hasOpenGap(s);
   };
 
-  return { state, tasks, task, content, hasContent, status, session, ensureSession, startOver, finishSession, reopen, hasOpenPoint };
+  return {
+    state,
+    tasks,
+    courses,
+    task,
+    content,
+    hasContent,
+    status,
+    session,
+    ensureSession,
+    startOver,
+    finishSession,
+    reopen,
+    hasOpenPoint,
+  };
 }
