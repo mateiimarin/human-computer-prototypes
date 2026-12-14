@@ -48,11 +48,11 @@ const choiceLabel = (v: string | undefined) => relabelChoices.find((c) => c.valu
     </section>
 
     <!-- Gaps -->
-    <section v-if="gaps.length" aria-labelledby="gaps" class="bg-warning text-warning-foreground rounded-3xl p-6 sm:p-8">
-      <h2 id="gaps" class="font-display text-xl font-bold">Still open</h2>
-      <p class="mt-1 text-[15px] opacity-85">You finished without fixing:</p>
+    <section v-if="gaps.length" aria-labelledby="gaps" class="bg-card border-border rounded-3xl border p-6 shadow-small sm:p-8">
+      <h2 id="gaps" class="font-display flex items-center gap-2.5 text-xl font-bold"><span class="bg-warning text-warning-foreground grid size-8 place-items-center rounded-full"><Flag class="size-4" /></span> Still open</h2>
+      <p class="text-muted-foreground mt-2 text-[15px]">You finished without fixing:</p>
       <ul class="mt-4 space-y-3">
-        <li v-for="g in gaps" :key="g" class="flex items-start gap-2.5 text-base leading-snug font-semibold"><Flag class="mt-0.5 size-4 shrink-0" /> <RichText :text="g" /></li>
+        <li v-for="g in gaps" :key="g" class="bg-muted rounded-xl px-4 py-3 text-base leading-snug font-semibold"><RichText :text="g" /></li>
       </ul>
       <UiButton variant="dark" class="mt-5" @click="emit('reopen')"><RotateCcw /> Reopen exercise</UiButton>
     </section>

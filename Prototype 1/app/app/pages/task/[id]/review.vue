@@ -94,8 +94,8 @@ async function toReflection() {
       <!-- ANALYSING -->
       <Motion v-if="analysing" key="wait" :initial="{ opacity: 0, y: 20 }" :animate="{ opacity: 1, y: 0 }" :exit="{ opacity: 0, y: -16 }" :transition="{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }" class="mx-auto max-w-md pt-12 pb-24 sm:pt-24">
         <div class="relative mx-auto grid size-24 place-items-center">
-          <span class="bg-primary/30 absolute inset-0 animate-ping rounded-full" />
-          <span class="bg-primary relative grid size-24 place-items-center rounded-full"><PencilLine class="size-9" /></span>
+          <span class="bg-brand/20 absolute inset-0 animate-ping rounded-full" />
+          <span class="bg-brand-soft text-brand-deep relative grid size-24 place-items-center rounded-full"><PencilLine class="size-9" /></span>
         </div>
         <h1 class="font-display mt-8 text-center text-3xl leading-tight font-bold sm:text-4xl">Reviewing attempt {{ r.version }}</h1>
         <UiTrace class="mx-auto mt-10 max-w-xs gap-4">

@@ -119,7 +119,7 @@ const plan = computed(() => {
   return [
     {
       icon: Lightbulb,
-      tone: "bg-cream text-[#7a4b00]",
+      tone: "bg-brand-soft text-brand-foreground",
       title: hints === 0 ? "No hints" : `Up to ${hintsLabel(hints)}`,
       text: hints === 0 ? "The tutor only asks questions." : "One at a time. To unlock the next, answer two short questions.",
       edit: 0,
@@ -215,7 +215,7 @@ function begin() {
           >
             <span class="bg-foreground/10 relative block h-1.5 overflow-hidden rounded-full">
               <span
-                :class="['absolute inset-y-0 left-0 rounded-full transition-[width,background-color] duration-500 ease-[var(--ease-enter)]', i < step ? 'bg-foreground group-hover:bg-foreground/70 w-full' : i === step ? 'bg-primary w-full' : 'w-0']"
+                :class="['absolute inset-y-0 left-0 rounded-full transition-[width,background-color] duration-500 ease-[var(--ease-enter)]', i < step ? 'bg-foreground group-hover:bg-foreground/70 w-full' : i === step ? 'bg-brand w-full' : 'w-0']"
               />
             </span>
           </button>
@@ -248,7 +248,7 @@ function begin() {
                   <span
                     v-for="n in MAX_HINTS"
                     :key="n"
-                    :class="['grid size-9 place-items-center rounded-xl border-2 transition-all duration-300 ease-[var(--ease-spring)] sm:size-10', n <= answers.hints ? 'bg-primary border-primary scale-100 shadow-[var(--shadow-glow)]' : 'border-foreground/12 border-dashed scale-90']"
+                    :class="['grid size-9 place-items-center rounded-xl border-2 transition-all duration-300 ease-[var(--ease-spring)] sm:size-10', n <= answers.hints ? 'bg-brand border-brand text-white scale-100' : 'border-foreground/12 border-dashed scale-90']"
                     :style="{ transitionDelay: `${(n - 1) * 30}ms` }"
                   >
                     <Lightbulb :class="['size-4 transition-opacity', n <= answers.hints ? 'opacity-100' : 'opacity-25']" />
@@ -462,7 +462,7 @@ function begin() {
   transition: background-color var(--duration-normal) ease;
 }
 .choice-card:has([data-state="checked"]) .choice-preview {
-  background: var(--cream);
+  background: var(--brand-soft);
 }
 .choice-card :deep(.choice-radio) {
   display: grid;

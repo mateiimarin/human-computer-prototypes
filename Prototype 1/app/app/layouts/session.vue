@@ -62,7 +62,7 @@ function startOver() {
                 :class="['relative flex h-9 items-center gap-2 rounded-full px-3 text-sm font-semibold whitespace-nowrap sm:px-3.5', i === current ? 'text-foreground' : i <= reach ? 'text-foreground/75 hover:text-foreground' : 'text-muted-foreground/80']"
               >
                 <Motion v-if="i === current" layout-id="step-pill" class="bg-card absolute inset-0 rounded-full shadow-xs" :transition="{ type: 'spring', stiffness: 420, damping: 34 }" />
-                <span :class="['relative grid size-5 place-items-center rounded-full text-[11px] font-bold', i < current ? 'bg-forest text-white' : i === current ? 'bg-primary text-primary-foreground' : 'bg-foreground/8']">
+                <span :class="['relative grid size-5 place-items-center rounded-full text-[11px] font-bold', i < current ? 'bg-forest text-white' : i === current ? 'bg-brand text-foreground' : 'bg-foreground/8']">
                   <svg v-if="i < current" viewBox="0 0 12 12" class="size-3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 6.2 2.2 2.2 4.8-5" /></svg>
                   <template v-else>{{ i + 1 }}</template>
                 </span>

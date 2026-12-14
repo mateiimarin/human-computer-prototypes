@@ -66,7 +66,7 @@ function pick(v: number) {
       >
         <SliderRange
           data-slot="slider-range"
-          class="bg-primary absolute data-[orientation=horizontal]:h-full data-[orientation=vertical]:w-full"
+          class="bg-brand absolute data-[orientation=horizontal]:h-full data-[orientation=vertical]:w-full"
         />
       </SliderTrack>
 
@@ -75,7 +75,7 @@ function pick(v: number) {
         :key="key"
         data-slot="slider-thumb"
         :aria-label="label"
-        class="bg-white border-primary ring-ring/50 block size-6 border-2 shrink-0 cursor-grab rounded-full shadow-sm transition-[color,box-shadow] hover:ring-4 focus-visible:ring-4 focus-visible:outline-hidden active:cursor-grabbing disabled:pointer-events-none disabled:opacity-50"
+        class="bg-white border-brand ring-brand/30 block size-6 border-2 shrink-0 cursor-grab rounded-full shadow-sm transition-[color,box-shadow] hover:ring-4 focus-visible:ring-4 focus-visible:outline-hidden active:cursor-grabbing disabled:pointer-events-none disabled:opacity-50"
       />
     </SliderRoot>
 

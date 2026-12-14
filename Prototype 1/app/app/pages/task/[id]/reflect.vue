@@ -43,9 +43,10 @@ async function finish() {
 
 <template>
   <div v-if="s && content" class="mx-auto w-full max-w-[820px] px-5 pt-6 pb-24 sm:px-6 sm:pt-10">
-    <header class="mb-12 space-y-2">
-      <Reveal as="h1" :delay="0.05" class="font-display text-[2.3rem] leading-[1.02] font-bold text-balance sm:text-5xl">Who thought it?</Reveal>
-      <Reveal as="p" :delay="0.1" class="text-muted-foreground text-lg">Where each step, hint and tutor question came from.</Reveal>
+    <header class="relative mb-12 space-y-2 overflow-hidden rounded-[2rem] bg-[image:var(--grad-sunrise)] px-7 py-9 sm:px-10 sm:py-11">
+      <HeroSun />
+      <Reveal as="h1" :delay="0.05" class="font-display relative text-[2.25rem] leading-[1.05] font-bold text-balance sm:text-5xl">Who thought it?</Reveal>
+      <Reveal as="p" :delay="0.1" class="text-foreground/75 relative max-w-[42ch] text-lg font-medium">Where each step, hint and tutor question came from.</Reveal>
     </header>
 
     <ReflectionView

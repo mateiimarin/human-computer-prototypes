@@ -152,14 +152,14 @@ function selectTab(next: SidebarTab) {
 const dot = (o: string) =>
   o === "you" ? "bg-forest" : o === "revised" ? "bg-sun-deep" : o === "prompted" ? "bg-iris" : o === "supplied" ? "bg-coral" : o === "mixed" ? "bg-sun-deep" : "bg-muted-foreground";
 const quickClass =
-  "hover:bg-foreground/5 border-border inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold whitespace-nowrap transition-colors disabled:opacity-45";
+  "bg-muted hover:bg-secondary-hover inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold whitespace-nowrap transition-colors disabled:opacity-45";
 </script>
 
 <template>
   <div class="flex h-full min-h-0 flex-col">
     <!-- 3-tab switcher: Tutor, Timeline, Notes -->
     <div class="border-border flex-none border-b px-4 py-3" :class="sheet ? 'pr-12' : ''">
-      <div class="bg-foreground/5 grid grid-cols-3 gap-1 rounded-full p-1" role="tablist" aria-label="Sidebar sections">
+      <div class="bg-muted grid grid-cols-3 gap-1 rounded-full p-1" role="tablist" aria-label="Sidebar sections">
         <button
           id="tab-tutor"
           type="button"
@@ -230,18 +230,18 @@ const quickClass =
         <UiMessageGroup class="gap-5">
           <UiMessage v-for="(m, i) in s.chat" :key="i" :align="m.role === 'you' ? 'end' : 'start'">
             <UiMessageContent>
-              <!-- Only the student's own messages sit in a bubble; the tutor writes plain text -->
+              <!-- The student's messages are dark bubbles on the right; the tutor's are soft gray on the left -->
               <UiBubble v-if="m.role === 'you'" variant="default" align="end">
-                <UiBubbleContent>{{ m.text }}</UiBubbleContent>
+                <UiBubbleContent class="rounded-2xl rounded-br-md px-4 py-2.5 text-[14.5px]">{{ m.text }}</UiBubbleContent>
               </UiBubble>
-              <div v-else class="space-y-1 text-[14.5px] leading-relaxed">
+              <div v-else class="bg-muted max-w-[92%] space-y-1 rounded-2xl rounded-bl-md px-4 py-3 text-[14.5px] leading-relaxed">
                 <p v-if="m.kind === 'hint'" class="text-muted-foreground flex items-center gap-1.5 text-xs font-semibold"><Lightbulb class="size-3.5" /> Hint {{ m.hint }}</p>
                 <p v-if="m.locked" class="text-muted-foreground flex items-center gap-1.5 text-xs font-semibold"><Lock class="size-3" /> Full answer withheld</p>
                 <RichText :text="m.text" />
                 <button
                   v-if="m.step != null"
                   type="button"
-                  class="text-muted-foreground hover:text-foreground mt-1.5 flex items-center gap-1 text-xs font-semibold transition-colors"
+                  class="bg-card hover:bg-secondary-hover mt-2 flex h-7 items-center gap-1 rounded-full px-3 text-xs font-semibold shadow-xs transition-colors"
                   @click="emit('focusStep', m.step!)"
                 >
                   Try it in step {{ m.step + 1 }} <ArrowRight class="size-3.5" />

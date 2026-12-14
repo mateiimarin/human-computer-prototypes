@@ -63,10 +63,10 @@ function review() {
 <template>
   <div v-if="s && content" class="grid min-h-[calc(100dvh-64px)] items-start" :class="inlineRail ? 'lg:grid-cols-[minmax(0,1fr)_400px]' : ''">
     <!-- Main workspace: non-sticky exercise prompt above a full-height solution sheet -->
-    <div class="flex min-h-[calc(100dvh-64px)] min-w-0 flex-col">
+    <div class="bg-secondary flex min-h-[calc(100dvh-64px)] min-w-0 flex-col">
       <div class="mx-auto w-full max-w-[820px] flex-1 px-5 pt-6 pb-12 sm:px-8">
         <!-- Calm, collapsible exercise prompt that scrolls naturally out of the way while writing -->
-        <UiCollapsible v-model:open="contextOpen" as="section" aria-label="Exercise" class="bg-card border-border rounded-2xl border">
+        <UiCollapsible v-model:open="contextOpen" as="section" aria-label="Exercise" class="bg-card border-border rounded-2xl border shadow-small">
           <UiCollapsibleTrigger class="group flex w-full items-center justify-between gap-3 px-5 py-3.5 text-left sm:px-6">
             <span class="flex min-w-0 items-baseline gap-2">
               <span class="shrink-0 text-sm font-semibold">Exercise</span>
@@ -88,7 +88,7 @@ function review() {
       </div>
 
       <!-- Bottom action bar: secondary on the left, review CTA on the right -->
-      <div class="bg-background/90 border-border sticky bottom-0 z-20 border-t backdrop-blur-xl">
+      <div class="bg-card/90 border-border sticky bottom-0 z-20 border-t backdrop-blur-xl">
         <div class="mx-auto flex w-full max-w-[820px] items-center justify-between gap-3 px-5 py-3 sm:px-8">
           <UiButton variant="ghost" class="text-muted-foreground hover:text-foreground max-sm:h-10 max-sm:px-3 max-sm:has-[>svg]:px-3 max-sm:gap-1.5" :aria-expanded="helpOpen" @click="helpOpen = !helpOpen">
             <PanelRight class="size-4" /> {{ helpOpen ? "Hide sidebar" : "Open sidebar" }}

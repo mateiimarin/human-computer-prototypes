@@ -51,10 +51,11 @@ function target(id: string) {
 
 <template>
   <div class="space-y-8">
-    <header class="flex flex-col gap-5 pb-2 sm:flex-row sm:items-end sm:justify-between">
-      <div class="space-y-1.5">
-        <Reveal as="h1" class="font-display text-[2.2rem] leading-[1.06] font-bold sm:text-[2.65rem]">Exercises</Reveal>
-        <Reveal as="p" :delay="0.05" class="text-muted-foreground text-[15px]">
+    <header class="relative flex flex-col gap-6 overflow-hidden rounded-[2rem] bg-[image:var(--grad-sunrise)] p-7 sm:flex-row sm:items-end sm:justify-between sm:p-9">
+      <HeroSun />
+      <div class="relative space-y-1.5">
+        <Reveal as="h1" class="font-display text-[2.25rem] leading-[1.05] font-bold sm:text-[2.75rem]">Exercises</Reveal>
+        <Reveal as="p" :delay="0.05" class="text-foreground/75 text-[15px] font-medium">
           {{ sections.length }} {{ sections.length === 1 ? "chapter" : "chapters" }} · {{ courseTasks.length }}
           {{ courseTasks.length === 1 ? "exercise" : "exercises" }}
           <template v-if="activeCount"> · {{ activeCount }} in progress</template>
@@ -63,13 +64,13 @@ function target(id: string) {
       </div>
 
       <!-- Course selector -->
-      <Reveal :delay="0.08" class="w-full sm:w-auto">
-        <label for="course-selector" class="text-muted-foreground mb-1.5 block text-sm font-medium">Course</label>
+      <Reveal :delay="0.08" class="relative w-full sm:w-auto">
+        <label for="course-selector" class="text-foreground/75 mb-1.5 block text-sm font-semibold">Course</label>
         <UiSelect v-model="selectedCourse">
           <UiSelectTrigger
             id="course-selector"
             aria-label="Select course"
-            class="bg-card border-border hover:border-foreground/25 h-11 w-full min-w-[260px] rounded-full px-4 text-sm font-semibold shadow-xs sm:w-auto"
+            class="bg-card h-11 w-full min-w-[260px] rounded-full border-0 px-4 text-sm font-semibold shadow-md sm:w-auto"
           >
             <span class="flex items-center gap-2.5 truncate">
               <BookOpen class="text-muted-foreground size-4 shrink-0" />
@@ -86,7 +87,7 @@ function target(id: string) {
     </header>
 
     <!-- Exercises grouped by concept / chapter -->
-    <div :key="selectedCourse" class="space-y-9">
+    <div :key="selectedCourse" class="space-y-10">
       <section v-for="(section, si) in sections" :key="section.topic" :aria-labelledby="`chapter-${si}`" class="space-y-3">
         <div class="flex items-baseline justify-between">
           <h2 :id="`chapter-${si}`" class="font-display text-lg font-bold">
@@ -97,11 +98,11 @@ function target(id: string) {
           </span>
         </div>
 
-        <ol class="bg-card border-border divide-border/70 divide-y overflow-hidden rounded-2xl border shadow-small">
+        <ol class="space-y-2">
           <li v-for="t in section.items" :key="t.id">
             <NuxtLink
               :to="target(t.id)"
-              class="hover:bg-muted/60 group flex items-center gap-3.5 px-5 py-4 transition-colors"
+              class="bg-muted hover:bg-secondary-hover group flex items-center gap-4 rounded-2xl px-5 py-4 transition-colors"
             >
               <!-- Subtle status marker -->
               <span
@@ -113,15 +114,15 @@ function target(id: string) {
               </span>
               <span
                 v-else-if="app.status(t.id) === 'inprogress'"
-                class="bg-sun-deep/20 grid size-5 shrink-0 place-items-center rounded-full"
+                class="bg-brand/20 grid size-5 shrink-0 place-items-center rounded-full"
                 aria-hidden="true"
               >
-                <span class="bg-sun-deep size-2 rounded-full" />
+                <span class="bg-brand size-2 rounded-full" />
               </span>
-              <Circle v-else class="text-foreground/20 group-hover:text-foreground/40 size-4 shrink-0 transition-colors" :stroke-width="2" aria-hidden="true" />
+              <Circle v-else class="text-foreground/25 group-hover:text-foreground/45 size-5 shrink-0 transition-colors" :stroke-width="1.75" aria-hidden="true" />
 
               <span class="min-w-0 flex-1">
-                <span class="text-foreground block truncate text-base leading-snug font-semibold">{{ t.title }}</span>
+                <span class="text-foreground block text-base leading-snug font-semibold text-pretty">{{ t.title }}</span>
                 <!-- Concepts shown without help: subtle inline dots only once started -->
                 <span v-if="chips(t.id).length" class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5">
                   <span v-for="c in chips(t.id)" :key="c.label" class="text-muted-foreground inline-flex items-center gap-1.5 text-xs font-medium">
@@ -132,13 +133,13 @@ function target(id: string) {
               </span>
 
               <span
-                class="inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-all"
+                class="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition-all"
                 :class="
                   app.status(t.id) === 'finished'
                     ? 'bg-student text-student-foreground'
                     : app.status(t.id) === 'inprogress'
-                      ? 'bg-cream text-[#7a4b00]'
-                      : 'text-muted-foreground group-hover:text-foreground group-hover:bg-foreground/6'
+                      ? 'bg-brand-soft text-brand-foreground'
+                      : 'bg-card text-foreground shadow-xs'
                 "
               >
                 {{ statusLabel[app.status(t.id)] }}

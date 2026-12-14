@@ -6,8 +6,8 @@
   color-scheme: light;
 
   /* Core palette */
-  --ink: #26231f;
-  --paper: #faf6ee;
+  --ink: #1d1b18;
+  --paper: #ffffff;
   --sun: #ffc93c;
   --sun-deep: #ffb400;
   --tangerine: #ff8a3d;
@@ -21,6 +21,10 @@
   --mint: #a8e6c3;
   --forest: #1f7a53;
   --cream: #fff1cc;
+  --brand: #ff7a1a;
+  --brand-deep: #e85d00;
+  --brand-soft: #fff0e3;
+  --brand-foreground: #9a3d00;
 
   /* Semantic */
   --background: var(--paper);
@@ -29,19 +33,19 @@
   --card-foreground: var(--foreground);
   --popover: #ffffff;
   --popover-foreground: var(--foreground);
-  --primary: var(--sun);
-  --primary-foreground: var(--ink);
-  --primary-hover: #ffbd14;
-  --primary-active: #f2a900;
-  --secondary: #f3eee3;
+  --primary: var(--ink);
+  --primary-foreground: #ffffff;
+  --primary-hover: #3a3733;
+  --primary-active: #000000;
+  --secondary: #f4f2ee;
   --secondary-foreground: var(--foreground);
-  --secondary-hover: #ebe3cf;
-  --muted: #f5f0e6;
-  --muted-foreground: #6a6458;
-  --accent: #f0e9db;
+  --secondary-hover: #ebe8e2;
+  --muted: #f6f4f1;
+  --muted-foreground: #6b665e;
+  --accent: #f2efea;
   --accent-foreground: var(--foreground);
-  --border: #ebe4d5;
-  --input: #8d877a;
+  --border: #ebe7e1;
+  --input: #d9d4cc;
   --ring: #6c4bd8;
   --guidance: #eee8ff;
   --guidance-foreground: #4b31a8;
@@ -62,9 +66,9 @@
   --destructive: #c2392b;
   --destructive-foreground: #ffffff;
   --danger-surface: #fdebe6;
-  --disabled: #ebe5d7;
-  --disabled-foreground: #6a6458;
-  --selection: #ffe69a;
+  --disabled: #efece7;
+  --disabled-foreground: #8f8a82;
+  --selection: #ffdcbf;
   --apricot: #f5a66f;
   --scrim: rgb(38 35 31 / 45%);
   --chart-1: #17623f;
@@ -82,15 +86,15 @@
   --sidebar-ring: var(--ring);
 
   /* Gradients: used for hero fields only, never behind working text */
-  --grad-sunrise: linear-gradient(135deg, #ffd84d 0%, #ffb347 52%, #ff8a3d 100%);
+  --grad-sunrise: linear-gradient(160deg, #ffd23f 0%, #ffad33 48%, #ff8a2a 100%);
   --grad-dusk: linear-gradient(135deg, #6c4bd8 0%, #b45bd0 58%, #ff7a6b 100%);
   --grad-meadow: linear-gradient(135deg, #bdf0cf 0%, #7fd6a6 55%, #3fae7c 100%);
   --grad-sky: linear-gradient(135deg, #bfe0ff 0%, #86b7ff 55%, #5b7cff 100%);
   --grad-coral: linear-gradient(135deg, #ffd1c2 0%, #ff9f8a 55%, #ff6b5e 100%);
 
   /* Type */
-  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
-  --font-heading: "Bricolage Grotesque Variable", "Inter", system-ui, sans-serif;
+  --font-body: "Figtree Variable", "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-heading: "Figtree Variable", "Inter", system-ui, sans-serif;
   --font-code: "JetBrains Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
   --font-hand: "Caveat", "Bradley Hand", cursive;
 
@@ -103,8 +107,8 @@
   --corner-major: 1.75rem;
 
   /* Depth */
-  --shadow-small: 0 1px 2px rgb(38 35 31 / 4%), 0 1px 4px rgb(38 35 31 / 3%);
-  --shadow-medium: 0 1px 3px rgb(38 35 31 / 4%), 0 10px 24px -10px rgb(38 35 31 / 12%);
+  --shadow-small: 0 1px 2px rgb(29 27 24 / 5%);
+  --shadow-medium: 0 1px 2px rgb(29 27 24 / 4%), 0 8px 24px -8px rgb(29 27 24 / 12%);
   --shadow-large: 0 4px 8px rgb(38 35 31 / 5%), 0 28px 64px -12px rgb(38 35 31 / 26%);
   --shadow-glow: 0 1px 2px rgb(122 75 0 / 12%), 0 4px 12px -4px rgb(255 170 0 / 35%);
 
