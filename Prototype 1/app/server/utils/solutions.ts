@@ -46,4 +46,19 @@ Step 1 (critical point): f'(x) = 2 cos x - 1. Setting f'(x) = 0 gives cos x = 1/
 Step 2 (classify): f''(x) = -2 sin x, so f''(pi/3) = -sqrt(3) < 0: the graph is concave down there, so x = pi/3 is a local maximum. (Equivalently, f' > 0 on (0, pi/3) and f' < 0 on (pi/3, pi).)
 Step 3 (value): f(pi/3) = 2 * sqrt(3)/2 - pi/3 = sqrt(3) - pi/3.
 Typical mistakes: calling the point a minimum (misreading the sign of f'', or assuming every extremum is a minimum); forgetting the derivative of -x; including solutions of cos x = 1/2 outside (0, pi); writing f(pi/3) = sqrt(3)/2 - pi/3 by dropping the factor 2.`,
+  t9: `Claim: lim_{x->0} sin(3x)/x = 3.
+Step 1 (rewrite): for x != 0, sin(3x)/x = 3 * sin(3x)/(3x).
+Step 2 (known limit): with u = 3x, u -> 0 as x -> 0, so sin(3x)/(3x) = sin(u)/u -> 1 by the standard limit sin(u)/u -> 1.
+Step 3 (conclude): the limit is 3 * 1 = 3.
+Typical mistakes: writing sin(3x) = 3 sin x (false; it happens to give the right number, but the reasoning is invalid); plugging in x = 0 and calling 0/0 the answer or 0; using sin(3x)/x -> 1 without adjusting the denominator.`,
+  t10: `Claim: the integral from 0 to pi of x sin x dx equals pi.
+Step 1 (choose parts): u = x, v' = sin x, so u' = 1 and v = -cos x (check: (-cos x)' = sin x).
+Step 2 (apply): integral = [-x cos x]_0^pi + integral_0^pi cos x dx.
+Step 3 (evaluate): [-x cos x]_0^pi = -pi cos(pi) - 0 = pi; integral_0^pi cos x dx = [sin x]_0^pi = 0. Total: pi. (Sanity check: x sin x >= 0 on [0, pi], so the result must be positive.)
+Typical mistakes: taking v = cos x (wrong sign), which leads to -pi; choosing u = sin x, which makes the new integral harder; sign errors when subtracting the integral of u'v; evaluating cos(pi) as 1.`,
+  t11: `Claim: cos x = x has a solution in (0, pi/2).
+Step 1 (set up): let g(x) = cos x - x. g is continuous on [0, pi/2] as a difference of continuous functions, and g(x) = 0 exactly when cos x = x.
+Step 2 (endpoints): g(0) = 1 > 0 and g(pi/2) = -pi/2 < 0, opposite signs.
+Step 3 (apply IVT): both conditions of the intermediate value theorem hold, so there is c in (0, pi/2) with g(c) = 0, i.e. cos c = c.
+Typical mistakes: never stating that g is continuous (a sign change alone does not force a zero); evaluating at the wrong endpoints or getting a sign wrong; concluding about g without translating back to cos c = c.`,
 };
