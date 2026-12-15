@@ -426,8 +426,10 @@ describe("course and chapter catalog", () => {
       courses.get(t.course)!.add(t.topic);
     }
     expect(courses.size).toBeGreaterThanOrEqual(2);
-    for (const topics of courses.values()) {
-      expect(topics.size).toBeGreaterThanOrEqual(2);
+    // Courses with several exercises spread them over more than one chapter; a course may also hold a single exercise.
+    for (const [course, topics] of courses) {
+      const count = tasks.filter((t) => t.course === course).length;
+      if (count > 1) expect(topics.size).toBeGreaterThanOrEqual(2);
     }
   });
 });

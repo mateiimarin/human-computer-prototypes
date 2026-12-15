@@ -41,4 +41,9 @@ Step 1 (initialization): before the loop, lo = 0 and hi = n - 1, so [lo, hi] cov
 Step 2 (maintenance): assume the invariant holds. If a[mid] == x we return mid (correct). If a[mid] < x, because a is sorted every element at index <= mid is < x, so x can only lie in [mid+1, hi], and setting lo = mid + 1 preserves the invariant. If a[mid] > x, because a is sorted every element at index >= mid is > x, so setting hi = mid - 1 preserves the invariant.
 Step 3 (termination): each non-returning iteration strictly shrinks hi - lo + 1 (at least by 1, in fact halves it), so the loop terminates. If it exits the loop, lo > hi, so [lo, hi] is empty; by the invariant x cannot be in a, so returning -1 is correct.
 Typical mistakes: omitting sortedness when justifying why half the array can be discarded; handling only one of a[mid] < x or a[mid] > x; forgetting to argue why the loop terminates.`,
+  t8: `Claim: f(x) = 2 sin x - x on (0, pi) has exactly one local extremum, a local MAXIMUM at x = pi/3, with value f(pi/3) = sqrt(3) - pi/3 (about 0.685).
+Step 1 (critical point): f'(x) = 2 cos x - 1. Setting f'(x) = 0 gives cos x = 1/2. In (0, pi) the only solution is x = pi/3 (-pi/3 and 5pi/3 lie outside the interval).
+Step 2 (classify): f''(x) = -2 sin x, so f''(pi/3) = -sqrt(3) < 0: the graph is concave down there, so x = pi/3 is a local maximum. (Equivalently, f' > 0 on (0, pi/3) and f' < 0 on (pi/3, pi).)
+Step 3 (value): f(pi/3) = 2 * sqrt(3)/2 - pi/3 = sqrt(3) - pi/3.
+Typical mistakes: calling the point a minimum (misreading the sign of f'', or assuming every extremum is a minimum); forgetting the derivative of -x; including solutions of cos x = 1/2 outside (0, pi); writing f(pi/3) = sqrt(3)/2 - pi/3 by dropping the factor 2.`,
 };

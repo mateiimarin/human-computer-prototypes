@@ -9,6 +9,7 @@ export const tasks: Task[] = [
   { id: "t1", course: "Discrete Mathematics", title: "A recurrence proof", topic: "Induction" },
   { id: "t2", course: "Discrete Mathematics", title: "Divisibility by 3", topic: "Induction" },
   { id: "t3", course: "Discrete Mathematics", title: "Irrationality of √2", topic: "Number theory" },
+  { id: "t8", course: "Analysis", title: "Minimum or maximum?", topic: "Derivatives" },
 ];
 
 /** Where every new session starts. The student confirms or changes it in set-up. */
