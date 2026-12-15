@@ -10,8 +10,9 @@ import { t8 } from "./t8";
 import { t9 } from "./t9";
 import { t10 } from "./t10";
 import { t11 } from "./t11";
+import { t12 } from "./t12";
 
-export const contents: Record<string, TaskContent> = { t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11 };
+export const contents: Record<string, TaskContent> = { t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11, t12 };
 
 export function contentFor(taskId: string): TaskContent | undefined {
   return contents[taskId];

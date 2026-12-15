@@ -61,4 +61,9 @@ Step 1 (set up): let g(x) = cos x - x. g is continuous on [0, pi/2] as a differe
 Step 2 (endpoints): g(0) = 1 > 0 and g(pi/2) = -pi/2 < 0, opposite signs.
 Step 3 (apply IVT): both conditions of the intermediate value theorem hold, so there is c in (0, pi/2) with g(c) = 0, i.e. cos c = c.
 Typical mistakes: never stating that g is continuous (a sign change alone does not force a zero); evaluating at the wrong endpoints or getting a sign wrong; concluding about g without translating back to cos c = c.`,
+  t12: `Claim: f(x) = x^2 - 4x + 1 has a local MINIMUM at x = 2, with value f(2) = -3 (it is also the global minimum; there is no maximum).
+Step 1 (critical point): f'(x) = 2x - 4 = 0 gives x = 2.
+Step 2 (classify): f''(x) = 2 > 0, so the graph is concave up and x = 2 is a minimum. (Equivalently f' < 0 for x < 2 and f' > 0 for x > 2.)
+Step 3 (value): f(2) = 4 - 8 + 1 = -3.
+Typical mistakes: calling the point a maximum (misreading the sign of f''); arithmetic slips in f(2), e.g. 4 - 8 + 1 = 5 or -4; reporting x = 2 as the value instead of f(2) = -3.`,
 };

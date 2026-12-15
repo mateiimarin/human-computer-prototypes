@@ -11,6 +11,7 @@ export const tasks: Task[] = [
   { id: "t3", course: "Discrete Mathematics", title: "Irrationality of √2", topic: "Number theory" },
   { id: "t9", course: "Analysis", title: "A limit with sine", topic: "Limits" },
   { id: "t11", course: "Analysis", title: "A solution of cos x = x", topic: "Continuity" },
+  { id: "t12", course: "Analysis", title: "Minimum or maximum of a parabola", topic: "Derivatives" },
   { id: "t8", course: "Analysis", title: "Minimum or maximum?", topic: "Derivatives" },
   { id: "t10", course: "Analysis", title: "Integrating x sin x", topic: "Integrals" },
 ];
