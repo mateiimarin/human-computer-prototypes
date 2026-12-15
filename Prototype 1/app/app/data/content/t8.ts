@@ -4,10 +4,7 @@ export const t8: TaskContent = {
   taskId: "t8",
   statement:
     "Let $f(x)=2\\sin x-x$ on the interval $(0,\\pi)$. Find the point where $f$ has a local extremum, decide whether it is a minimum or a maximum, and give the value of $f$ there.",
-  givens: [
-    "$\\frac{d}{dx}\\sin x=\\cos x$ and $\\frac{d}{dx}\\cos x=-\\sin x$.",
-    "$\\cos\\frac{\\pi}{3}=\\frac{1}{2}$ and $\\sin\\frac{\\pi}{3}=\\frac{\\sqrt{3}}{2}$.",
-  ],
+  givens: [],
   steps: [
     {
       label: "Find the critical point",

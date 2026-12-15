@@ -3,7 +3,7 @@ import type { TaskContent } from "../types";
 export const t9: TaskContent = {
   taskId: "t9",
   statement: "Compute $\\displaystyle\\lim_{x\\to0}\\frac{\\sin(3x)}{x}$ and justify each step.",
-  givens: [],
+  givens: ["$\\displaystyle\\lim_{u\\to0}\\frac{\\sin u}{u}=1$."],
   steps: [
     {
       label: "Rewrite the quotient",
